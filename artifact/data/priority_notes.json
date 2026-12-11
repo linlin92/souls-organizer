@@ -3,6 +3,7 @@
  "notes": {
   "primal-01": "Good, but too costly.",
   "primal-02": "Good, but too costly.",
+  "primal-03": "Great primal out of the three existing, consider very carefully.",
   "mythic-01": "Not Important",
   "mythic-02": "3rd priority because replaced by Paladin Cuirass, but can be a good one to have after you're done with most.",
   "mythic-03": "Must have.",
@@ -37,6 +38,8 @@
   "mythic-32": "Must have.",
   "mythic-33": "Must have.",
   "mythic-34": "Bad, don't craft.",
-  "mythic-35": "Too costly, and only limited to Ancient Beast's Lair."
+  "mythic-35": "Too costly, and only limited to Ancient Beast's Lair.",
+  "mythic-36": "Can be a good artifact for some heroes.",
+  "mythic-37": "Not important, still early to tell."
  }
 }

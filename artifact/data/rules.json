@@ -1,7 +1,7 @@
 {
  "craftCost": 2000,
  "maxLevel": 50,
- "notes": "Priority list from Yustian (2026-10-31, fourth version, replaces all earlier tiers). 'need' is the CUMULATIVE total owned (Lamp 1 in tier 1, 2 in tier 2, 3 in tier 4). Tiers are walked in order; within a tier the list order is the suggestion order. Tier 1 Basic, tier 2 Intermediate, tier 3 Advanced (+ items marked optional, which never block and are crafted only once the rest of the tier is owned), tier 4 the PvP-Focus and PvE-Focus groups (shown to everyone; the group of the player's focus goes first: PvP group first when 'I play PvP' is ticked, PvE group first when it is not; the 2nd Helmet of Silence and 2nd Scale of Balance are in the PvP-Focus group), tier 5 Late (unlocked at ~90% of tiers 3+4). 'never' items (Codex Vol. 3 Serenity, Oblivion, Primal Claw, Staff of Bloodlord) are never suggested and are shown as the 'Don't craft' group; 'caution' items (Primal Mace of Judgment, Primal Staff of Bloodlord, World Tree Branch) are never suggested but get a note and are shown as 'Consider very carefully'. Evidence of Miracle (1st and 2nd) and Fervor need at least 6 spare (not equipped) Essence of Burning Flame copies (3 diamonds = 4, fodder not counted); 6-8 is fine, ideally 8. Fervor needs Evidence of Miracle owned. Every recommended artifact must be fully maxed (lv50); never half-upgrade.",
+ "notes": "Priority list from Yustian (2026-10-31, fourth version, replaces all earlier tiers). 'need' is the CUMULATIVE total owned (Lamp 1 in tier 1, 2 in tier 2, 3 in tier 4). Tiers are walked in order; within a tier the list order is the suggestion order. Tier 1 Basic, tier 2 Intermediate, tier 3 Advanced (+ items marked optional, which never block and are crafted only once the rest of the tier is owned), tier 4 the PvP-Focus and PvE-Focus groups (shown to everyone; the group of the player's focus goes first: PvP group first when 'I play PvP' is ticked, PvE group first when it is not; the 2nd Helmet of Silence and 2nd Scale of Balance are in the PvP-Focus group), tier 5 Late (unlocked at ~90% of tiers 3+4). 'never' items (Codex Vol. 3 Serenity, Oblivion, Primal Claw, Staff of Bloodlord, Fortitude) are never suggested and are shown as the 'Don't craft' group; 'caution' items (Primal Mace of Judgment, Primal Staff of Bloodlord, Primal Demonic Beast Fang, World Tree Branch) are never suggested but get a note and are shown as 'Consider very carefully'. Evidence of Miracle (1st and 2nd) and Fervor need at least 6 spare (not equipped) Essence of Burning Flame copies (3 diamonds = 4, fodder not counted); 6-8 is fine, ideally 8. Fervor needs Evidence of Miracle owned. Every recommended artifact must be fully maxed (lv50); never half-upgrade.",
  "tiers": [
   {
    "tier": 1,
@@ -114,6 +114,11 @@
       "min": 6,
       "ideal": 8
      }
+    },
+    {
+     "id": "mythic-36",
+     "need": 1,
+     "short": "Vow of Vengeance"
     },
     {
      "id": "mythic-03",
@@ -285,6 +290,10 @@
   {
    "id": "mythic-11",
    "name": "Staff of Bloodlord"
+  },
+  {
+   "id": "mythic-37",
+   "name": "Fortitude"
   }
  ],
  "caution": [
