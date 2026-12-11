@@ -502,17 +502,27 @@
   "id": "mythic-36",
   "name": "Vow of Vengeance",
   "rarity": "Mythic",
-  "ingredients": [],
+  "ingredients": [
+   {
+    "id": "legendary-34",
+    "qty": 4
+   }
+  ],
   "notAMythicMaterial": false,
-  "class": "Neutral"
+  "class": "Dealer"
  },
  {
   "id": "mythic-37",
   "name": "Fortitude",
   "rarity": "Mythic",
-  "ingredients": [],
+  "ingredients": [
+   {
+    "id": "legendary-35",
+    "qty": 4
+   }
+  ],
   "notAMythicMaterial": false,
-  "class": "Neutral"
+  "class": "Tanker"
  },
  {
   "id": "legendary-01",
@@ -769,5 +779,21 @@
   "ingredients": [],
   "notAMythicMaterial": false,
   "class": "Supporter"
+ },
+ {
+  "id": "legendary-34",
+  "name": "Sealed Record",
+  "rarity": "Legendary",
+  "ingredients": [],
+  "notAMythicMaterial": false,
+  "class": "Dealer"
+ },
+ {
+  "id": "legendary-35",
+  "name": "Knight's Testament",
+  "rarity": "Legendary",
+  "ingredients": [],
+  "notAMythicMaterial": false,
+  "class": "Tanker"
  }
 ]
