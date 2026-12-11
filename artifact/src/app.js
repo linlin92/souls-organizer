@@ -21,7 +21,7 @@
   const ESS_IMG = vq("icons/ui/dimensional-essence.png");
   const money = (n) => `<span class="ess"><img src="${ESS_IMG}" alt="" width="26" height="30">${esc(n)}</span>`;
   const rar = (id) => (/^(mythic|legendary|primal)-/.exec(id) || [0, "mythic"])[1];
-  const A_ICON = (id, name) => `<img class="ai" src="icons/${id}.png${SV ? "?v=" + SV : ""}" alt="" width="20" height="20">${name}`;
+  const A_ICON = (id, name) => `<img class="ai" loading="lazy" decoding="async" src="icons/${id}.png${SV ? "?v=" + SV : ""}" alt="" width="20" height="20">${name}`;
   const H = (t) => Advisor.render(t, "html");
   const pnote = (id) => (/^mythic-/.test(id) && NOTES[id] ? `<small class="pn">${esc(NOTES[id])}</small>` : ""); // small subtitle under a Mythic's name
   // The advice cards: recommended next step, what is missing, extra crafts, tips (all from Advisor.view)
@@ -41,8 +41,8 @@
   const craftTitle = (name, copy, lead) => `${lead || "Craft"} ${copy > 1 ? `your ${ordinal(copy)} ` : ""}${name}`;
   const pill = (t, hl) => `<span class="pl${hl ? " hl" : ""}">${esc(t)}</span>`;
   const essChip = (n) => `<span class="ec"><img src="${ESS_IMG}" alt="" width="16" height="18">${esc(n)}</span>`;
-  const aiImg = (id) => `<img class="ai" src="icons/${id}.png${SV ? "?v=" + SV : ""}" alt="" width="16" height="16">`;
-  const lstRow = (x, pills, notes, side, order) => `<li><span class="frame r-${rar(x.id)}"><img src="icons/${x.id}.png${SV ? "?v=" + SV : ""}" alt=""></span><div class="rb"><div class="rt">${order ? ob(order) : ""}<b>${esc(x.title || x.name)}</b>${pills.join("")}</div>${notes.join("")}</div>${side || ""}</li>`;
+  const aiImg = (id) => `<img class="ai" loading="lazy" decoding="async" src="icons/${id}.png${SV ? "?v=" + SV : ""}" alt="" width="16" height="16">`;
+  const lstRow = (x, pills, notes, side, order) => `<li><span class="frame r-${rar(x.id)}"><img loading="lazy" decoding="async" src="icons/${x.id}.png${SV ? "?v=" + SV : ""}" alt=""></span><div class="rb"><div class="rt">${order ? ob(order) : ""}<b>${esc(x.title || x.name)}</b>${pills.join("")}</div>${notes.join("")}</div>${side || ""}</li>`;
   // one short line for what an entry of Next to craft still needs
   function needLine(n) {
     const bits = n.short.map((m) => `Need ${m.short} more ${aiImg(m.id)}${esc(m.name)} (${m.have}/${m.need})${m.copies > 1 ? ` for each of ${m.copies} copies` : ""}`);
@@ -74,14 +74,14 @@
       const side = x.affordable ? `<span class="enough" title="You have enough Dimensional Essences for one craft">\u2713 Essences</span>` : `<span class="enough no" title="Essences needed for one craft">Need ${essChip(x.essenceShort)}</span>`;
       return lstRow(x, [pill(x.group, x.gk === "never" || x.gk === "caution" ? false : !!x.optional)].map((p) => (GROUP_PILL[x.group] ? p.replace('class="pl"', `class="pl ${GROUP_PILL[x.group]}"`) : p)), [...note, `<small class="need">${have}</small>`], side);
     };
-    const share = `<div class="share" role="group" aria-label="Share this advice as a picture"><button type="button" class="primary" data-share="native" hidden>Share image</button><button type="button" data-share="copy" hidden>Copy image</button><button type="button" data-share="dl">Download PNG</button><span class="share-msg" role="status" aria-live="polite"></span></div>`;
+    const share = `<div class="share" role="group" aria-label="Share this advice"><button type="button" class="primary" data-share="native" hidden>Share image</button><button type="button" data-share="copy" hidden>Copy image</button><button type="button" data-share="dl">Download PNG</button><button type="button" data-share="text" title="Plain text of this advice, to paste into a chat or an AI assistant">Copy as text</button><span class="share-msg" role="status" aria-live="polite"></span></div>`;
     const body = L.length ? `<p class="can-sub">${L.length} Mythic${L.length > 1 ? "s" : ""} you have the Legendary artifacts for right now. Not everything here is worth crafting, see the badges.</p>${share}<ul class="lst can-list">${L.map(row).join("")}</ul>`
       : `<p class="can-empty">Nothing yet. A Mythic needs several copies of its Legendary artifact, so keep collecting. Your Priority List shows what to aim for.</p>${share}`;
     return `<details class="can"${CAN_OPEN ? " open" : ""}><summary><span class="can-t">What artifact you can craft?</span><span class="can-n">${L.length}</span><span class="can-ch" aria-hidden="true"></span></summary><div class="can-body">${body}</div></details>`;
   }
   function renderAdvice(el, res, extras, state) {
     const V = Advisor.view(res), h = V.hero;
-    LAST[el.id] = { V, state: state || {}, essence: res.essenceStart };
+    LAST[el.id] = { V, res, state: state || {}, essence: res.essenceStart };
     let out = V.progress.length ? `<p class="prog">${esc(V.progress.join(" "))}</p>` : "";
     const nameOf = (id) => (byId[id] ? byId[id].name : id);
     if (V.skipped.length) out += `<p class="skipbar" id="skipbar">Skipped: ${V.skipped.map((id) => esc(nameOf(id))).join(", ")}. <button type="button" class="link" data-act="resetSkips">Reset</button></p>`;
@@ -91,7 +91,7 @@
       const first = h.items[0];
       const meanwhile = h.ahead && !h.pool && V.priority.length;
       if (meanwhile) out += `<h4>Priority (${h.waitingFor === "copies" ? "waiting for copies" : "not complete yet"})</h4><ul class="lst next prio">${V.priority.map(nextRow).join("")}</ul>`;
-      out += `<div class="rec">${tag}<div class="rec-body"><span class="frame r-${rar(first.id)}"><img src="icons/${first.id}.png${SV ? "?v=" + SV : ""}" alt="">${ob(1, true)}</span><div><h3>${esc(craftTitle(first.name, first.copy, meanwhile ? "Meanwhile, craft" : "Craft"))}</h3><div class="rt">${meanwhile ? groupPill(first.tier, first.optional, first.focus) + pill("Crafting ahead", true) : ""}</div>${pnote(first.id) ? `<p class="pn-row">${pnote(first.id)}</p>` : ""}<p>${meanwhile ? `${groupOf(h.waitingTier)} is ${h.waitingFor === "copies" ? "waiting for copies" : "not complete yet"}. Meanwhile you have enough Dimensional Essences to craft ${esc(first.name)}. ` : ""}${meanwhile ? "" : h.pool ? (h.waitingTier === null ? "Every tier is done, so while you have plenty of Dimensional Essences this optional one (not on a tier) is worth crafting. " : `${groupOf(h.waitingTier)} is ${h.waitingFor === "copies" ? "waiting for copies (see What's missing)" : "not complete yet (see below)"}, so while you have plenty of Dimensional Essences this optional one (not on a tier) is worth crafting. `) : h.ahead ? `${groupOf(h.waitingTier)} is ${h.waitingFor === "copies" ? "waiting for copies (see What's missing)" : "not complete yet (see below)"}, so this is the next one you can craft. ` : ""}${heroTail(h)}</p></div></div>
+      out += `<div class="rec">${tag}<div class="rec-body"><span class="frame r-${rar(first.id)}"><img loading="lazy" decoding="async" src="icons/${first.id}.png${SV ? "?v=" + SV : ""}" alt="">${ob(1, true)}</span><div><h3>${esc(craftTitle(first.name, first.copy, meanwhile ? "Meanwhile, craft" : "Craft"))}</h3><div class="rt">${meanwhile ? groupPill(first.tier, first.optional, first.focus) + pill("Crafting ahead", true) : ""}</div>${pnote(first.id) ? `<p class="pn-row">${pnote(first.id)}</p>` : ""}<p>${meanwhile ? `${groupOf(h.waitingTier)} is ${h.waitingFor === "copies" ? "waiting for copies" : "not complete yet"}. Meanwhile you have enough Dimensional Essences to craft ${esc(first.name)}. ` : ""}${meanwhile ? "" : h.pool ? (h.waitingTier === null ? "Every tier is done, so while you have plenty of Dimensional Essences this optional one (not on a tier) is worth crafting. " : `${groupOf(h.waitingTier)} is ${h.waitingFor === "copies" ? "waiting for copies (see What's missing)" : "not complete yet (see below)"}, so while you have plenty of Dimensional Essences this optional one (not on a tier) is worth crafting. `) : h.ahead ? `${groupOf(h.waitingTier)} is ${h.waitingFor === "copies" ? "waiting for copies (see What's missing)" : "not complete yet (see below)"}, so this is the next one you can craft. ` : ""}${heroTail(h)}</p></div></div>
         <div class="rec-cost"><div><small>${h.items.length > 1 ? "Cost of all" : "Cost"}</small>${money(h.cost)}</div><div><small>Left after</small>${money(h.left)}</div></div>${canHTML(V)}</div>`;
       if (h.items.length > 1) out += `<h4>Also recommended to craft</h4><ul class="lst also">${h.items.slice(1).map(alsoRow).join("")}</ul>`;
     } else if (h.kind === "save") {
@@ -130,10 +130,13 @@
   }
   // The picture is drawn ahead of time (when the section is open) and kept per advice, so a tap on Copy / Share / Download needs no drawing time
   // and the browser's "user just clicked" permission is still valid. A new advice makes a new picture.
+  const shareModel = (L) => Share.model(L.V, L.state, data, { essence: L.essence, groupOf, plain: (t) => Advisor.render(t, "text") });
+  // plain text of the same advice: the share model plus the page's own advice in words (no icons, no markup)
+  const shareText = (box) => { const L = LAST[box.id]; if (!L) throw new Error("Get advice first"); return Share.toText(shareModel(L), Advisor.casual(L.res, "text")); };
   function shareBlob(box) {
     const L = LAST[box.id]; if (!L) return Promise.reject(new Error("Get advice first"));
     if (L.blob) return L.blob;
-    const m = Share.model(L.V, L.state, data, { essence: L.essence });
+    const m = shareModel(L);
     L.blob = Share.render(m, { iconUrl: (id) => `icons/${id}.png${SV ? "?v=" + SV : ""}`, essenceUrl: ESS_IMG, noahUrl: vq("icons/ui/noah.png") }).then(Share.toBlob);
     L.blob.catch(() => { if (L.blob) L.blob = null; });
     return L.blob;
@@ -149,7 +152,19 @@
     const b = e.target.closest("[data-share]"); if (!b) return;
     const box = b.closest("#out, #out2"), msg = b.parentElement.querySelector(".share-msg"), say = (t, l) => shareSay(msg, t, l);
     if (!box) return;
-    const act = b.dataset.share; b.disabled = true; say("Making the picture\u2026");
+    const act = b.dataset.share;
+    if (act === "text") {
+      let t; try { t = shareText(box); } catch (err) { say("Get advice first."); return; }
+      try { await navigator.clipboard.writeText(t); say("Copied as text. Paste it into a chat or an AI assistant."); }
+      catch (err) {
+        // no clipboard (old browser, or permission refused): show the text, selected, so it can be copied by hand
+        const ta = document.createElement("textarea"); ta.className = "share-text"; ta.readOnly = true; ta.value = t; ta.rows = 10; ta.setAttribute("aria-label", "Your advice as text");
+        const old = b.parentElement.parentElement.querySelector(".share-text"); if (old) old.remove();
+        b.parentElement.after(ta); ta.focus(); ta.select(); say("Select all and copy the text below.");
+      }
+      return;
+    }
+    b.disabled = true; say("Making the picture\u2026");
     const lastBlobUrl = (blob) => { if (SHARE_URL) URL.revokeObjectURL(SHARE_URL); SHARE_URL = URL.createObjectURL(blob); return SHARE_URL; };
     try {
       if (act === "copy") {
@@ -190,7 +205,7 @@
   // Each rarity section has a tab bar by class (Yustian's class list, stored as "class" in data/artifacts.json); under the active tab a compact grid
   // of cards (icon, name, small number input), A-Z. All panels stay in the DOM (only hidden), so typed values survive switching tabs.
   const CLASSES = ["Dealer", "Tanker", "Healer", "Supporter", "Neutral"].map((c) => [c, `<img class="ci" src="${vq("icons/ui/class-" + c.toLowerCase() + ".png")}" alt="" width="20" height="20">`]);
-  const card = (a, label, id) => `<label class="f cardf"><img class="ai" src="icons/${a.id}.png${SV ? "?v=" + SV : ""}" alt="" width="40" height="40"><span class="fl">${esc(label)}</span><input id="${id}" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="${esc(label)}, how many"></label>`;
+  const card = (a, label, id) => `<label class="f cardf"><img class="ai" loading="lazy" decoding="async" src="icons/${a.id}.png${SV ? "?v=" + SV : ""}" alt="" width="40" height="40"><span class="fl">${esc(label)}</span><input id="${id}" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="${esc(label)}, how many"></label>`;
   function tabsFor(box, key, list, labelOf, prefix) {
     const groups = CLASSES.map(([c, ic]) => ({ c, ic, l: list.filter((a) => a.class === c) })).filter((g) => g.l.length);
     box.innerHTML = `<div class="tabs" role="tablist" aria-label="${key} artifacts by class">${groups.map((g, i) => `<button type="button" role="tab" class="tab" id="tab_${key}_${g.c}" aria-controls="pnl_${key}_${g.c}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${g.ic} ${g.c} <small>(${g.l.length})</small></button>`).join("")}</div>` +
@@ -286,7 +301,10 @@
     if (!ctxCache || ctxBuiltFor !== n) { ctxCache = buildCtx(); ctxBuiltFor = n; }
     return ctxCache;
   };
-  const ctxP = loadSets().then(() => getCtx(false));
+  // The reference pictures (~150 files) are only needed to read screenshots, so they load once the player picks screenshots (or presses Read),
+  // never on page open: a player who types in by hand, or only looks at the Priority List, downloads none of them.
+  let ctxP = null;
+  const warmRefs = () => ctxP || (ctxP = loadSets().then(() => getCtx(false)));
   function loadImage(src) {
     return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
   }
@@ -322,6 +340,7 @@
   const fileKey = (f) => [f.name, f.size, f.lastModified].join("|");
   let thumbUrls = [];
   function renderPicked() {
+    if (selected.length) warmRefs();
     thumbUrls.forEach((u) => URL.revokeObjectURL(u)); thumbUrls = [];
     $("picked").hidden = !selected.length;
     $("pickedCount").textContent = `${selected.length} ${selected.length === 1 ? "screenshot" : "screenshots"} selected`;
@@ -458,7 +477,7 @@
     const notes = [];
     try {
       setStatus("Getting ready…");
-      await ctxP;
+      await warmRefs();
       const ctx = await getCtx(true); // pictures that failed to load earlier are fetched again here
       const lost = unreadable();
       if (lost.length) notes.push({ cls: "warn", text: `${lost.length > 1 ? "Some of my reference pictures" : "One of my reference pictures"} could not be loaded (${lost.slice(0, 6).map((a) => a.name).join(", ")}${lost.length > 6 ? ", …" : ""}), so ${lost.length > 1 ? "those artifacts" : "that artifact"} may be read as something else. Please check your connection, press Read again, and check the list carefully.` });
@@ -525,7 +544,7 @@
     el.hidden = !items.length;
     if (!items.length) { el.innerHTML = ""; return; }
     const T = Advisor.totals(items, data.artifacts, Vision.FADED_ID);
-    const li = (r) => `<li class="r-${rar(r.id)}"><img class="ai" src="icons/${r.id}.png${SV ? "?v=" + SV : ""}" alt="" width="20" height="20">${esc(r.name)} <b>×${r.total}</b></li>`;
+    const li = (r) => `<li class="r-${rar(r.id)}"><img class="ai" loading="lazy" decoding="async" src="icons/${r.id}.png${SV ? "?v=" + SV : ""}" alt="" width="20" height="20">${esc(r.name)} <b>×${r.total}</b></li>`;
     const grp = (title, list) => {
       if (!list.length) return "";
       const copies = list.reduce((s, r) => s + r.total, 0);
@@ -552,7 +571,7 @@
     $("showing").textContent = has ? (nShown === items.length ? "" : `Showing ${nShown} of ${items.length}.`) : "";
     const rowHtml = (it, hide) => `<tr data-u="${it.uid}" class="${it.flags.length ? "flag" : ""}" ${hide ? "hidden" : ""}>
       <td class="thumb">${it.thumb ? `<img src="${it.thumb}" alt="">` : ""}</td>
-      <td data-l="Artifact"><div class="nm"><img class="ai" src="icons/${it.id}.png${SV ? "?v=" + SV : ""}" alt="" width="32" height="32">${artifactSelect(it)}</div><span class="pill r-${it.rarity}">${it.rarity === "mythic" ? "Mythic" : it.rarity === "legendary" ? "Legendary" : it.rarity === "primal" ? "Primal" : esc(it.rarity)}</span></td>
+      <td data-l="Artifact"><div class="nm"><img class="ai" loading="lazy" decoding="async" src="icons/${it.id}.png${SV ? "?v=" + SV : ""}" alt="" width="32" height="32">${artifactSelect(it)}</div><span class="pill r-${it.rarity}">${it.rarity === "mythic" ? "Mythic" : it.rarity === "legendary" ? "Legendary" : it.rarity === "primal" ? "Primal" : esc(it.rarity)}</span></td>
       <td data-l="Number shown"><input type="number" inputmode="numeric" min="1" max="${MAX_COUNT}" step="1" data-f="count" value="${it.count == null ? "" : it.count}" placeholder="none" aria-label="Number shown"></td>
       <td data-l="Transcendence"><input type="number" inputmode="numeric" min="0" max="3" step="1" data-f="diamonds" value="${it.diamonds || 0}" aria-label="Transcendence"></td>
       <td data-l="Copies">${it.id === Vision.FADED_ID ? `<b>×${it.count > 0 ? it.count : 1}</b><div class="muted">not used for crafting</div>` : `<b>${Advisor.tileCopies(it)}</b>`}</td>
@@ -666,7 +685,7 @@
   const DONT_NOTE = "These are never suggested.";
   const PRIMALS = data.rules.caution.map((c) => [c.id, c.name]); // Consider very carefully: Primal Mace of Judgment, Primal Staff of Bloodlord, World Tree Branch
   const DONT = data.rules.never.map((c) => [c.id, c.name]); // Don't craft: Codex Vol. 3 Serenity, Oblivion, Primal Claw, Staff of Bloodlord
-  const stRow = (s, tierPill, extra, ro) => `<li><span class="frame r-${rar(s.id)}"><img src="icons/${s.id}.png${SV ? "?v=" + SV : ""}" alt=""></span><div class="rb"><div class="rt one"><b class="an" title="${esc(s.name)}">${esc(s.name)}</b>${tierPill || ""}</div>${pnote(s.id)}${extra || ""}</div>${ro ? "" : s.done ? `<span class="st done">&#10003; Done</span>` : `<span class="st miss">Missing</span>`}</li>`;
+  const stRow = (s, tierPill, extra, ro) => `<li><span class="frame r-${rar(s.id)}"><img loading="lazy" decoding="async" src="icons/${s.id}.png${SV ? "?v=" + SV : ""}" alt=""></span><div class="rb"><div class="rt one"><b class="an" title="${esc(s.name)}">${esc(s.name)}</b>${tierPill || ""}</div>${pnote(s.id)}${extra || ""}</div>${ro ? "" : s.done ? `<span class="st done">&#10003; Done</span>` : `<span class="st miss">Missing</span>`}</li>`;
   const haveLine = (s) => (!s.done && s.need > 1 ? `<small class="need">You have ${s.owned} of ${s.need}</small>` : "");
   const copyPill = (s) => (s.need > 1 ? pill(`${ordinal(s.need)} copy`) : "");
   function listHTML(res, ro) {

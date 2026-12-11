@@ -116,14 +116,14 @@ h1{margin:1.15rem 0 0;font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,
     <h3>Placement</h3>
     <p>Placement is key. A solid roster still falls short if the composition has no synergy, and the heroes never get used fully. Common examples:</p>
     <div class="example">
-      <div class="faces"><img src="icons/richelle.png" alt=""></div>
+      <div class="faces"><img src="icons/richelle.webp" alt=""></div>
       <div>
         <strong>Richelle</strong>
         <p>He needs to stand next to allies so Damage Cap covers them, which lets the comp last much further into Journey. He usually sits in the second row, with a hero in front to sustain and tank, such as Carmen, Calix, Nuel, or Rakan.</p>
       </div>
     </div>
     <div class="example">
-      <div class="faces"><img src="icons/lilith.png" alt=""></div>
+      <div class="faces"><img src="icons/lilith.webp" alt=""></div>
       <div>
         <strong>Lilith</strong>
         <p>A strong dealer into several frontliners. Against multiple enemies she deals big damage, drains their energy, and keeps going. She also lines up with Zagrako and Sander for some obstacles in Journey.</p>
@@ -133,10 +133,10 @@ h1{margin:1.15rem 0 0;font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,
     <p>Not every hero works if you drop them in at random. Some low-star heroes, and even low-tier ones, do very well in a specific case.</p>
     <div class="example">
       <div class="faces">
-        <img src="icons/rakan.png" alt="Rakan">
-        <img src="icons/lagou.png" alt="Lagou">
-        <img src="icons/zagrako.png" alt="Zagrako">
-        <img src="icons/ash.png" alt="Ash">
+        <img src="icons/rakan.webp" alt="Rakan">
+        <img src="icons/lagou.webp" alt="Lagou">
+        <img src="icons/zagrako.webp" alt="Zagrako">
+        <img src="icons/ash.webp" alt="Ash">
       </div>
       <div>
         <strong>Sacrificial heroes</strong>
@@ -151,9 +151,9 @@ h1{margin:1.15rem 0 0;font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,
     </div>
     <div class="example">
       <div class="faces">
-        <img src="icons/galan.png" alt="Galan">
-        <img src="icons/idina.png" alt="Idina">
-        <img src="icons/olga.png" alt="Olga">
+        <img src="icons/galan.webp" alt="Galan">
+        <img src="icons/idina.webp" alt="Idina">
+        <img src="icons/olga.webp" alt="Olga">
       </div>
       <div>
         <strong>Utility heroes</strong>
@@ -171,7 +171,7 @@ const races = document.getElementById("races");
 const board = document.getElementById("board");
 const off = document.getElementById("off");
 function show(id) {
-  if (!DATA[id]) id = "human";
+  if (!Object.prototype.hasOwnProperty.call(DATA, id)) id = "human"; // only real race keys; "#constructor" and the like fall back
   history.replaceState(null, "", "#" + id);
   for (const b of races.querySelectorAll("button")) b.setAttribute("aria-selected", b.dataset.id === id ? "true" : "false");
   const d = DATA[id];
@@ -183,7 +183,7 @@ function show(id) {
       html += '<div class="cell">';
       for (const h of cells) {
         const gem = h.engraved ? '<i class="gem" title="Further enhanced with Engraving"></i>' : '';
-        html += '<figure class="hero"><div class="face"><img draggable="false" src="icons/' + h.id + '.png" alt="' + h.name + '">' + gem + '</div><figcaption>' + h.name + '</figcaption></figure>';
+        html += '<figure class="hero"><div class="face"><img draggable="false" src="icons/' + h.id + '.webp" alt="' + h.name + '" loading="lazy" decoding="async" width="64" height="64">' + gem + '</div><figcaption>' + h.name + '</figcaption></figure>';
       }
       html += '</div>';
     }

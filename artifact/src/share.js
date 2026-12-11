@@ -1,4 +1,5 @@
-// Share image: a PNG summary of the advice for Discord (Dimensional Essences, What artifact you can craft?, what the player owns).
+// Share image: a PNG summary of the advice for Discord (Dimensional Essences, the recommendation, what is next, What artifact you can craft?, what the player owns),
+// and the same as plain text (toText) for chat or an AI assistant.
 // model() is pure (no DOM, testable in Node); draw() paints it on a canvas in the browser (no network, no server: the icons are the site's own files).
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -34,7 +35,59 @@
       primals, primalCopies: sum(primals), primalTypes: primals.length,
       legendaries: legs, legendaryCopies: sum(legs), legendaryTypes: legs.length,
     };
-    return { essence: (opts && opts.essence != null ? opts.essence : V.hero && V.hero.have != null ? V.hero.have : 0), pvp: !!V.pvp, can, owned, url: URL_TEXT };
+    // the recommendation itself (the "Recommended to craft" card) and the next few on the list, so the picture says what to do, not only what is possible
+    const o2 = opts || {}, plain = o2.plain || ((t) => String(t || "")), G = o2.groupOf || defaultGroup;
+    const h = V.hero || { kind: "done" };
+    const rec = h.kind === "craft"
+      ? { kind: "craft", items: (h.items || []).map((it) => ({ id: it.id, name: it.name, copy: it.copy || 1, group: it.pool ? "Optional" : G(it.tier, it.optional, it.focus), cost: it.cost })), cost: h.cost, left: h.left }
+      : h.kind === "save" ? { kind: "save", have: h.have, per: h.per } : { kind: "done" };
+    const next = (V.next || []).slice(0, 4).map((n) => ({ id: n.id, name: n.name, copy: n.copyNo || 1, group: n.pool ? "Optional" : G(n.tier, n.optional, n.focus), text: plain(n.text) }));
+    return { essence: (opts && opts.essence != null ? opts.essence : V.hero && V.hero.have != null ? V.hero.have : 0), pvp: !!V.pvp, rec, next, progress: (V.progress || []).map(plain), can, owned, url: URL_TEXT };
+  }
+  const TIERS = { 1: "Basic", 2: "Intermediate", 3: "Advanced", 4: "PvP/PvE-Focus", 5: "Late" };
+  function defaultGroup(tier, optional, focus) { return focus ? (focus === "pvp" ? "PvP-Focus" : "PvE-Focus") : optional && tier === 3 ? "Optional for advanced" : TIERS[tier] || (tier ? "Tier " + tier : ""); }
+  const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  const craftName = (r) => (r.copy > 1 ? `${r.name} (${ordinal(r.copy)} copy)` : r.name);
+
+  // ---------- plain text (for chat, notes, or an AI assistant) ----------
+  // m: the model; advice: the page's own advice in plain words (Advisor.casual(res, "text")). No icons, no markup: plain lines a person or a program can read.
+  function toText(m, advice) {
+    const L = [];
+    const list = (rows) => rows.map((r) => `${r.name}${r.n > 1 ? " x" + r.n : ""}`).join(", ");
+    L.push("SOULS Artifact Advisor - my artifact inventory and craft advice");
+    L.push(`Source: https://${m.url}/artifact/`);
+    L.push("");
+    L.push(`Dimensional Essence: ${fmt(m.essence)}`);
+    L.push(`Plays PvP: ${m.pvp ? "yes" : "no"}`);
+    if (m.progress && m.progress.length) L.push(`Progress: ${m.progress.join(" ")}`);
+    L.push("");
+    L.push("RECOMMENDED NOW");
+    if (m.rec.kind === "craft") {
+      m.rec.items.forEach((r) => L.push(`- Craft ${craftName(r)}${r.group ? ` [${r.group}]` : ""}, cost ${fmt(r.cost)} Dimensional Essence (craft and max to lv50)`));
+      L.push(`- Total cost ${fmt(m.rec.cost)}, ${fmt(m.rec.left)} Dimensional Essence left after`);
+    } else if (m.rec.kind === "save") L.push(`- Save Dimensional Essence. Don't craft yet: you have ${fmt(m.rec.have)}, and each artifact costs ${fmt(m.rec.per)} to craft and max.`);
+    else L.push("- You're all set: everything on the priority list is done.");
+    if (m.next.length) {
+      L.push("");
+      L.push("NEXT TO CRAFT");
+      m.next.forEach((n) => L.push(`- ${craftName(n)}${n.group ? ` [${n.group}]` : ""}${n.text ? ": " + n.text : ""}`));
+    }
+    // the page's advice in words; its "Next to craft" line repeats NEXT TO CRAFT above, so it is left out
+    const adv = String(advice || "").split("\n").filter((t) => t && !(m.next.length && /^Next to craft:/.test(t)));
+    if (adv.length) { L.push(""); L.push("ADVICE"); adv.forEach((t) => L.push("- " + t)); }
+    L.push("");
+    L.push(`CAN CRAFT RIGHT NOW (${m.can.count}, has the Legendary copies; not all are worth crafting)`);
+    if (m.can.rows.length) m.can.rows.forEach((r) => L.push(`- ${r.name} [${r.group}]: has ${r.have}/${r.qty} ${r.ingredient}${r.owned ? `, owns ${r.owned}` : ""}`));
+    else L.push("- none yet");
+    const o = m.owned;
+    L.push("");
+    L.push("OWNED");
+    L.push(`- ${countLabel("Mythics", o.mythicCopies, o.mythicTypes)}: ${o.mythics.length ? list(o.mythics) : "none"}`);
+    if (o.primals && o.primals.length) L.push(`- ${countLabel("Primals", o.primalCopies, o.primalTypes)}: ${list(o.primals)}`);
+    L.push(`- ${countLabel("Legendaries", o.legendaryCopies, o.legendaryTypes)}: ${o.legendaries.length ? list(o.legendaries) : "none"}`);
+    L.push("");
+    L.push("Notes: crafting a Mythic takes 4 copies of its Legendary. Every crafted artifact is maxed to lv50 before the next. Owned Mythics are counted as maxed.");
+    return L.join("\n");
   }
 
   // ---------- canvas drawing ----------
@@ -130,6 +183,45 @@
       text(fmt(m.essence), bx + 68, y + 76, 44, "700", T.gold, HEAD);
     }
     y += 88 + 26;
+    // Recommended to craft (the page's main card) and what comes next
+    const R = m.rec || { kind: "done" };
+    if (draw) text(R.kind === "craft" ? "\u2605 Recommended to craft" : "\u2605 Recommended next step", PAD, y + 28, 30, "700", T.gold, HEAD);
+    y += 46;
+    const row = (i, n, id, rarity, title, group, sub, subCol) => {
+      if (!draw) return;
+      const cx = n === 1 ? PAD : PAD + (i % 2) * (cell.w + 12), cy = y + (n === 1 ? 0 : Math.floor(i / 2) * (cell.h + cell.gap)), w = n === 1 ? W - 2 * PAD : cell.w;
+      c.save(); rr(c, cx, cy, w, cell.h, 10); c.fillStyle = i === 0 && R.kind === "craft" && subCol !== T.mut ? "rgba(227,185,91,.10)" : "rgba(0,0,0,.25)"; c.fill(); c.lineWidth = 2; c.strokeStyle = i === 0 && subCol !== T.mut ? T.gold2 : T.line2; c.stroke(); c.restore();
+      if (id === "ess") { c.save(); rr(c, cx + 10, cy + 10, 56, 56, 8); c.fillStyle = T.frame; c.fill(); c.restore(); if (ui.ess) c.drawImage(ui.ess, cx + 19, cy + 14, 38, 43); }
+      else frame(c, T, imgs[id], cx + 10, cy + 10, 56, rarity, 3);
+      const tx = cx + 10 + 56 + 12, right = cx + w - 12, mw = right - tx;
+      font(c, "600", 17); const bh = 24, bw = group ? Math.ceil(c.measureText(group).width + bh * 0.9) : 0;
+      const nl = nameLines(c, title, mw - bw - 10, 23, 15, 1, "700");
+      font(c, "700", nl.px); c.fillStyle = T.ink; c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillText(nl.lines[0], tx, cy + 31);
+      if (group) pill(c, T, group, right, cy + 12, bh, 17, "mut", "right");
+      const sl = nameLines(c, sub, mw, 19, 14, 1, "500"); font(c, "500", sl.px); c.fillStyle = subCol || T.mut; c.textAlign = "left"; c.fillText(sl.lines[0], tx, cy + 58);
+    };
+    const rarOf = (id) => (/^primal-/.test(id) ? "primal" : /^legendary-/.test(id) ? "legendary" : "mythic");
+    if (R.kind === "craft") {
+      const n = R.items.length;
+      R.items.forEach((r, i) => row(i, n, r.id, rarOf(r.id), "Craft " + craftName(r), r.group, `Cost ${fmt(r.cost)} Dimensional Essence, craft and max`, T.gold2));
+      y += (n === 1 ? 1 : canRows(n)) * (cell.h + cell.gap) - cell.gap + 14;
+      if (draw) text(`${n > 1 ? "Cost of all" : "Cost"} ${fmt(R.cost)}  \u00b7  Left after ${fmt(R.left)}`, PAD, y + 20, 21, "600", T.mut);
+      y += 30;
+    } else if (R.kind === "save") {
+      row(0, 1, "ess", "ui", "Save your Dimensional Essences", "", `Don't craft yet. You have ${fmt(R.have)}, each artifact costs ${fmt(R.per)} to craft and max.`, T.mut);
+      y += cell.h;
+    } else {
+      row(0, 1, "ess", "ui", "You're all set!", "", "Everything on the priority list is done.", T.mut);
+      y += cell.h;
+    }
+    if (m.next && m.next.length) {
+      y += 22;
+      if (draw) text("NEXT TO CRAFT", PAD, y + 18, 19, "700", T.mut);
+      y += 28;
+      // one per line, full width, so the reason ("you need 2 more ...") is never cut
+      m.next.forEach((r, i) => { row(1, 1, r.id, rarOf(r.id), craftName(r), r.group, r.text ? r.text[0].toUpperCase() + r.text.slice(1) : "", T.mut); y += cell.h + (i < m.next.length - 1 ? cell.gap : 0); });
+    }
+    y += 34;
     // What artifact you can craft?
     const cnt = m.can;
     if (draw) {
@@ -190,7 +282,7 @@
     y += 66;
     return y;
   }
-  function neededIds(m) { const s = new Set(); m.can.rows.forEach((r) => s.add(r.id)); m.owned.mythics.forEach((x) => s.add(x.id)); (m.owned.primals || []).forEach((x) => s.add(x.id)); m.owned.legendaries.forEach((x) => s.add(x.id)); return [...s]; }
+  function neededIds(m) { const s = new Set(); ((m.rec && m.rec.items) || []).forEach((r) => s.add(r.id)); (m.next || []).forEach((r) => s.add(r.id)); m.can.rows.forEach((r) => s.add(r.id)); m.owned.mythics.forEach((x) => s.add(x.id)); (m.owned.primals || []).forEach((x) => s.add(x.id)); m.owned.legendaries.forEach((x) => s.add(x.id)); return [...s]; }
   // browser: loads the icons (same origin) and draws. urlOf(id) -> icon URL. Resolves a canvas.
   async function render(m, o) {
     const T = o.theme || themeFromCss();
@@ -205,5 +297,5 @@
     return cv;
   }
   const toBlob = (cv) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("The picture could not be made"))), "image/png"));
-  return { URL_TEXT, WIDTH: W, model, render, toBlob, themeFromCss, DEFAULT_THEME, neededIds, fmt, countLabel };
+  return { URL_TEXT, WIDTH: W, model, render, toBlob, toText, themeFromCss, DEFAULT_THEME, neededIds, fmt, countLabel };
 });

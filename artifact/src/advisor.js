@@ -368,7 +368,7 @@
   function render(text, fmt) {
     const re = new RegExp(`${MARK0}([^|]*)\\|([^${MARK1}]*)${MARK1}`, "g");
     if (fmt !== "html") return text.replace(re, (_, id, name) => name);
-    return escHtml(text).replace(re, (_, id, name) => `<img class="ai" src="icons/${id}.png" alt="" width="20" height="20">${name}`);
+    return escHtml(text).replace(re, (_, id, name) => `<img class="ai" loading="lazy" decoding="async" src="icons/${id}.png" alt="" width="20" height="20">${name}`);
   }
   // Missing ingredients per item. Two missing copies of the same Mythic would repeat the same line, so they are joined into one.
   function blockText(list) {
