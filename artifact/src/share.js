@@ -276,7 +276,6 @@
     // footer
     if (draw) {
       c.fillStyle = T.line2; c.fillRect(PAD, y, W - 2 * PAD, 2);
-      text("Which artifact to craft next", PAD, y + 44, 22, "500", T.mut);
       text(m.url, W - PAD, y + 44, 24, "700", T.gold, SANS, "right");
     }
     y += 66;
