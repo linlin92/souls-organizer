@@ -1,7 +1,7 @@
 /* Hero Mastery: roster overview, branch mapper, guild share, media import. */
 (function () {
   "use strict";
-  var MS = window.MS, SC = window.MSscan;
+  var MS = window.MS;
   var KEY = "souls-mastery-v1";
   var B = MS.BRANCHES, BN = MS.BNAME;
   var NS = "http://www.w3.org/2000/svg";
@@ -371,7 +371,6 @@
     }
     btns.appendChild(h("button", { type: "button", class: "btn gold", text: "Share Build with Guild", onclick: function () { shareBuild(id); } }));
     btns.appendChild(h("button", { type: "button", class: "btn", text: "Download PNG Card", onclick: function () { downloadBuildPng(id); } }));
-    if (!readonly) btns.appendChild(h("button", { type: "button", class: "btn", text: "Upload View All Screenshot", onclick: function () { $("treeFile").click(); } }));
     ps.appendChild(btns);
     if (!readonly) ps.appendChild(h("p", { class: "note", text: "Combined Tree: tap an unlocked node to set it on the golden path, one per level. Branch tabs: tap a node to unlock or clear it." }));
     side.appendChild(ps);
@@ -462,120 +461,21 @@
     b.appendChild(h("button", { type: "button", class: "btn", text: "Open My Roster", onclick: leaveShared }));
   }
 
-  /* ---------- media import: roster ---------- */
-  function heroSelect(val) {
-    var s = h("select", { "aria-label": "Hero" });
-    MS.HEROES.slice().sort(function (a, b) { return a[1].localeCompare(b[1]); }).forEach(function (x) {
-      var o = h("option", { value: x[0], text: x[1] }); if (x[0] === val) o.selected = true; s.appendChild(o);
-    });
-    return s;
-  }
-  var TIP = "Tip: partial heroes (1/6 to 5/6) have no border in game, so tap them in the roster to set their level manually.";
-  function rosterImport(files) {
-    toast("Reading " + files.length + " file" + (files.length === 1 ? "" : "s") + " in your browser...");
-    SC.scanRosters(files).then(function (found) {
-      var list = h("div", { class: "rv" }), rows = [];
-      function addRow(id, thumb, on) {
-        var cb = h("input", { type: "checkbox", "aria-label": "Include" }); cb.checked = on;
-        var sel = heroSelect(id), item = h("div", { class: "it" }, [cb, thumb || h("canvas", { width: "52", height: "52" }), sel]);
-        rows.push({ cb: cb, sel: sel }); list.appendChild(item);
-      }
-      found.forEach(function (f) { addRow(f.id, f.thumb, true); });
-      var body = h("div", {}, [
-        h("p", { class: "note", text: found.length ? "Found " + found.length + " maxed hero" + (found.length === 1 ? "" : "es") + " by their shimmer. Check each hero and fix any wrong guess before applying. Nothing is saved until you press Apply." : "No maxed hero shimmer was found. You can add heroes by hand below." }),
-        list,
-        h("p", { class: "note", text: TIP }),
-        h("div", { class: "row" }, [
-          h("button", { type: "button", class: "btn", text: "Add Hero", onclick: function () { addRow(MS.IDS[0], null, true); } }),
-          h("button", { type: "button", class: "btn gold", text: "Apply as 6/6", onclick: function () {
-            var ids = {}; rows.forEach(function (r) { if (r.cb.checked) ids[r.sel.value] = 1; });
-            var k = Object.keys(ids); k.forEach(function (id) { state.heroes[id] = state.heroes[id] || MS.blankHero(); state.heroes[id].lv = 6; });
-            save(); closeModal(); render(); toast(k.length + " hero" + (k.length === 1 ? "" : "es") + " set to 6/6.");
-          } }),
-          h("button", { type: "button", class: "btn", text: "Cancel", onclick: closeModal })
-        ])
-      ]);
-      openModal("Review & Confirm", body, true);
-    }, function (e) { toast(e && e.message ? e.message : "The file could not be read."); });
-  }
-
-  /* ---------- media import: tree ---------- */
-  function treeImport(file, id) {
-    SC.readFrames(file, 1).then(function (fr) {
-      var cv = fr[0]; if (!cv) { toast("The file could not be read."); return; }
-      var region = { l: 0.08, t: 0.08, r: 0.92, b: 0.92 }, flip = false;
-      var defBranch = B.indexOf(view.tab) >= 0 ? view.tab : (MS.activeBranches(getHero(id).nodes)[0] || "beast");
-      var prev = h("canvas", { class: "prev", width: String(cv.width), height: String(cv.height), role: "img", "aria-label": "Screenshot preview with sampled node positions" });
-      var selects = [], grid = h("div", { class: "slotgrid" }), warn = h("p", { class: "note warn", "aria-live": "polite" });
-      var apply = h("button", { type: "button", class: "btn gold", text: "Apply to Tree" });
-      for (var s = 0; s < MS.SLOTS; s++) {
-        (function (s) {
-          var sel = h("select", { "aria-label": MS.slotName(s) }, [h("option", { value: "0", text: "Locked" })].concat(B.map(function (b, k) { return h("option", { value: String(k + 1), text: BN[b] }); })));
-          sel.addEventListener("change", check); selects.push(sel);
-          grid.appendChild(h("label", {}, [h("span", { text: MS.slotName(s) }), sel]));
-        })(s);
-      }
-      function check() {
-        var used = {}; selects.forEach(function (x) { if (x.value !== "0") used[x.value] = 1; });
-        var bad = Object.keys(used).length > 2;
-        warn.textContent = bad ? "Max 2 branches active. Set some nodes to Locked or use only two branches." : "";
-        apply.disabled = bad;
-      }
-      function sample() {
-        var res = SC.sampleTree(cv, region, flip);
-        var c = prev.getContext("2d"); c.drawImage(cv, 0, 0);
-        res.forEach(function (p) {
-          selects[p.slot].value = p.on ? String(B.indexOf(defBranch) + 1) : "0";
-          c.beginPath(); c.arc(p.x * cv.width, p.y * cv.height, Math.max(8, cv.width * 0.02), 0, Math.PI * 2);
-          c.lineWidth = 3; c.strokeStyle = p.on ? "#6fc46f" : "#e25a5a"; c.stroke();
-        });
-        check();
-      }
-      function slider(label, key, lo, hi) {
-        var inp = h("input", { type: "range", min: String(lo), max: String(hi), value: String(Math.round(region[key] * 100)), "aria-label": label });
-        inp.addEventListener("input", function () {
-          region[key] = inp.value / 100;
-          if (region.r - region.l < 0.2) region[key] = key === "r" ? region.l + 0.2 : region.r - 0.2;
-          if (region.b - region.t < 0.2) region[key] = key === "b" ? region.t + 0.2 : region.b - 0.2;
-          sample();
-        });
-        return [h("span", { text: label }), inp];
-      }
-      var sl = h("div", { class: "sl" }, [].concat(slider("Left edge", "l", 0, 60), slider("Right edge", "r", 40, 100), slider("Top edge", "t", 0, 60), slider("Bottom edge", "b", 40, 100)));
-      var flipCb = h("input", { type: "checkbox", "aria-label": "Lv 1 is at the bottom" });
-      flipCb.addEventListener("change", function () { flip = flipCb.checked; sample(); });
-      apply.addEventListener("click", function () {
-        var nodes = selects.map(function (x) { return +x.value; });
-        edit(id, function (x) { x.nodes = nodes; }); closeModal(); toast("Tree updated from screenshot.");
-      });
-      openModal("Review & Confirm", h("div", {}, [
-        h("p", { class: "note", text: "Green circles are nodes that look unlocked. Move the edges so the circles sit on the tree, then fix any node below. Nothing is saved until you press Apply." }),
-        prev, sl, h("label", { class: "note" }, [flipCb, " Lv 1 is at the bottom of the screenshot"]), grid, warn,
-        h("div", { class: "row" }, [apply, h("button", { type: "button", class: "btn", text: "Cancel", onclick: closeModal })])
-      ]), true);
-      sample();
-    }, function (e) { toast(e && e.message ? e.message : "The file could not be read."); });
-  }
-
   /* ---------- render ---------- */
   function render() {
     renderBanner();
     var mapper = view.mode === "mapper" && view.id;
     $("rosterView").hidden = !!mapper;
     $("mapper").hidden = !mapper;
-    $("upload").hidden = ro();
     $("importBtn").hidden = ro();
     if (mapper) renderMapper(); else renderRoster();
   }
 
   /* ---------- init ---------- */
   buildFilters();
-  $("upload").addEventListener("click", function () { $("rosterFile").click(); });
   $("shareRoster").addEventListener("click", shareOverview);
   $("exportBtn").addEventListener("click", exportJson);
   $("importBtn").addEventListener("click", function () { $("jsonFile").click(); });
-  $("rosterFile").addEventListener("change", function (e) { var f = Array.prototype.slice.call(e.target.files); e.target.value = ""; if (f.length) rosterImport(f); });
-  $("treeFile").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f && view.id) treeImport(f, view.id); });
   $("jsonFile").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f) importJson(f); });
   window.addEventListener("hashchange", applyHash);
   applyHash();
