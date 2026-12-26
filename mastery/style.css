@@ -76,6 +76,7 @@ button,select,input{font:inherit;color:inherit}
 .lvl button[aria-pressed="true"]{background:linear-gradient(180deg,#f0d487,#c99a3b);color:#1b1208;border-color:transparent;font-weight:700}
 .picker-head{display:flex;gap:.7rem;align-items:center;margin-bottom:.8rem}
 .picker-head img{width:56px;height:56px;border-radius:10px;object-fit:cover;object-position:center 18%;object-view-box:inset(7px 7px 9px 7px);border:1px solid var(--line2)}
+.note + .urlbox{margin-top:.75rem}
 .urlbox{width:100%;min-height:44px;padding:0 .8rem;border-radius:10px;border:1px solid var(--line2);background:rgba(20,16,11,.8)}
 .note{color:var(--mut);font-size:.88rem;margin:.5rem 0 0}
 .warn{color:#e9a39b}
