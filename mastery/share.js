@@ -1,0 +1,273 @@
+/* Data model, hash codec and PNG card rendering. No innerHTML anywhere. */
+(function (root) {
+  "use strict";
+  var HEROES = root.ROSTER_HEROES;
+  var IDS = HEROES.map(function (h) { return h[0]; });
+  var INDEX = {};
+  IDS.forEach(function (id, i) { INDEX[id] = i; });
+  var TIERS = [2, 3, 2, 3, 2, 1];
+  var OFFSET = [0, 2, 5, 7, 10, 12];
+  var SLOTS = 13;
+  var BRANCHES = ["beast", "overlord", "ancient"];
+  var BNAME = { beast: "Beast", overlord: "Overlord", ancient: "Ancient" };
+  var BCOL = { beast: "#b4524a", overlord: "#4f7fb3", ancient: "#5f9a68" };
+
+  function slotOf(t, i) { return OFFSET[t] + i; }
+  function tierOf(s) { for (var t = 5; t >= 0; t--) if (s >= OFFSET[t]) return t; return 0; }
+  function posName(t, i) {
+    var n = TIERS[t];
+    var names = n === 1 ? ["Center"] : n === 2 ? ["Left", "Right"] : ["Left", "Center", "Right"];
+    return "Tier " + (t + 1) + " " + names[i];
+  }
+  function slotName(s) { var t = tierOf(s); return posName(t, s - OFFSET[t]); }
+
+  function blankHero() { return { lv: 0, nodes: zeros(SLOTS), path: zeros(6) }; }
+  function zeros(n) { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; }
+  function int(v, lo, hi) { v = Math.floor(Number(v)); if (!isFinite(v) || v < lo) return lo; return v > hi ? hi : v; }
+
+  /* nodes: 13 values, 0 none, 1 beast, 2 overlord, 3 ancient. At most 2 branches. */
+  function sanitizeNodes(a) {
+    var out = zeros(SLOTS), cnt = [0, 0, 0, 0], i;
+    for (i = 0; i < SLOTS; i++) { var v = Array.isArray(a) ? int(a[i], 0, 3) : 0; out[i] = v; cnt[v]++; }
+    var used = [1, 2, 3].filter(function (b) { return cnt[b] > 0; });
+    if (used.length > 2) {
+      used.sort(function (x, y) { return cnt[y] - cnt[x] || x - y; });
+      var drop = used[2];
+      for (i = 0; i < SLOTS; i++) if (out[i] === drop) out[i] = 0;
+    }
+    return out;
+  }
+  /* path: per tier, 0 none or slot index within the tier plus 1, only on an unlocked node. */
+  function sanitizePath(p, nodes) {
+    var out = zeros(6);
+    for (var t = 0; t < 6; t++) {
+      var v = Array.isArray(p) ? int(p[t], 0, TIERS[t]) : 0;
+      if (v > 0 && nodes[slotOf(t, v - 1)] > 0) out[t] = v;
+    }
+    return out;
+  }
+  function sanitizeHero(h) {
+    h = h && typeof h === "object" ? h : {};
+    var nodes = sanitizeNodes(h.nodes);
+    return { lv: int(h.lv, 0, 6), nodes: nodes, path: sanitizePath(h.path, nodes) };
+  }
+  function activeBranches(nodes) {
+    return [1, 2, 3].filter(function (b) { return nodes.indexOf(b) >= 0; }).map(function (b) { return BRANCHES[b - 1]; });
+  }
+  function countBranch(nodes, b) { var n = 0; for (var i = 0; i < nodes.length; i++) if (nodes[i] === b) n++; return n; }
+  function tierCount(nodes, t) { var n = 0; for (var i = 0; i < TIERS[t]; i++) if (nodes[slotOf(t, i)] > 0) n++; return n; }
+  function mapped(h) { return h.nodes.some(function (v) { return v > 0; }); }
+
+  function sanitizeState(raw) {
+    var out = {};
+    var src = raw && typeof raw === "object" && raw.heroes && typeof raw.heroes === "object" ? raw.heroes : {};
+    IDS.forEach(function (id) {
+      if (Object.prototype.hasOwnProperty.call(src, id)) {
+        var h = sanitizeHero(src[id]);
+        if (h.lv > 0 || mapped(h)) out[id] = h;
+      }
+    });
+    return out;
+  }
+
+  /* ---------- hash codec ---------- */
+  function digits(a) { return a.join(""); }
+  function encodeRoster(heroes) {
+    var lv = IDS.map(function (id) { return heroes[id] ? heroes[id].lv : 0; }).join("");
+    var ent = [];
+    IDS.forEach(function (id, i) {
+      var h = heroes[id];
+      if (h && mapped(h)) ent.push(i.toString(36) + "." + digits(h.nodes) + "." + digits(h.path));
+    });
+    return "r1" + lv + "~" + ent.join(",");
+  }
+  function encodeBuild(id, h) {
+    return "b1" + INDEX[id].toString(36) + "." + h.lv + "." + digits(h.nodes) + "." + digits(h.path);
+  }
+  function digitsToArr(s, n, max) {
+    if (s.length !== n) return null;
+    var a = [];
+    for (var i = 0; i < n; i++) { var c = s.charCodeAt(i) - 48; if (c < 0 || c > max) return null; a.push(c); }
+    return a;
+  }
+  /* returns null when invalid; otherwise a sanitized object */
+  function decodeShare(hash) {
+    try {
+      var s = String(hash || "").replace(/^#/, "");
+      if (s.length > 4000) return null;
+      if (s.indexOf("r1") === 0) {
+        var parts = s.slice(2).split("~");
+        if (parts.length !== 2 || !/^[0-6]+$/.test(parts[0]) || parts[0].length !== IDS.length) return null;
+        var heroes = {};
+        IDS.forEach(function (id, i) {
+          var lv = parts[0].charCodeAt(i) - 48;
+          if (lv > 0) heroes[id] = { lv: lv, nodes: zeros(SLOTS), path: zeros(6) };
+        });
+        if (parts[1]) {
+          var ents = parts[1].split(",");
+          if (ents.length > IDS.length) return null;
+          for (var k = 0; k < ents.length; k++) {
+            var f = ents[k].split(".");
+            if (f.length !== 3 || !/^[0-9a-z]{1,2}$/.test(f[0])) return null;
+            var idx = parseInt(f[0], 36);
+            var nodes = digitsToArr(f[1], SLOTS, 3), path = digitsToArr(f[2], 6, 3);
+            if (!(idx >= 0 && idx < IDS.length) || !nodes || !path) return null;
+            var id = IDS[idx];
+            var base = heroes[id] || { lv: 0 };
+            var hh = sanitizeHero({ lv: base.lv, nodes: nodes, path: path });
+            if (hh.lv > 0 || mapped(hh)) heroes[id] = hh;
+          }
+        }
+        return { type: "roster", heroes: heroes };
+      }
+      if (s.indexOf("b1") === 0) {
+        var g = s.slice(2).split(".");
+        if (g.length !== 4 || !/^[0-9a-z]{1,2}$/.test(g[0]) || !/^[0-6]$/.test(g[1])) return null;
+        var i2 = parseInt(g[0], 36);
+        var n2 = digitsToArr(g[2], SLOTS, 3), p2 = digitsToArr(g[3], 6, 3);
+        if (!(i2 >= 0 && i2 < IDS.length) || !n2 || !p2) return null;
+        return { type: "build", id: IDS[i2], hero: sanitizeHero({ lv: +g[1], nodes: n2, path: p2 }) };
+      }
+    } catch (e) { /* fall through */ }
+    return null;
+  }
+
+  /* ---------- PNG cards (canvas) ---------- */
+  function loadImg(src) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () { res(im); };
+      im.onerror = function () { res(null); };
+      im.src = src;
+    });
+  }
+  function rr(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  function canvasBlob(cv) {
+    return new Promise(function (res, rej) {
+      try { cv.toBlob(function (b) { b ? res(b) : rej(new Error("no blob")); }, "image/png"); } catch (e) { rej(e); }
+    });
+  }
+  function bg(c, W, H) {
+    var g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#2a1d10"); g.addColorStop(1, "#14100b");
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.strokeStyle = "#5a4a2e"; c.lineWidth = 3; rr(c, 6, 6, W - 12, H - 12, 18); c.stroke();
+  }
+  var FONT = '"Cinzel","Palatino Linotype",Georgia,serif';
+  var SANS = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+
+  function stats(heroes) {
+    var s = { max: 0, part: 0, none: 0, trees: 0 };
+    IDS.forEach(function (id) {
+      var h = heroes[id], lv = h ? h.lv : 0;
+      if (lv === 6) s.max++; else if (lv > 0) s.part++; else s.none++;
+      if (h && mapped(h)) s.trees++;
+    });
+    return s;
+  }
+
+  function rosterCard(heroes) {
+    var cols = 10, cell = 96, gap = 12, pad = 36;
+    var rows = Math.ceil(IDS.length / cols);
+    var W = pad * 2 + cols * cell + (cols - 1) * gap;
+    var top = 150, H = top + rows * (cell + 28 + gap) + 56;
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var c = cv.getContext("2d");
+    bg(c, W, H);
+    c.fillStyle = "#e3b95b"; c.font = "700 40px " + FONT; c.textBaseline = "alphabetic";
+    c.fillText("HERO MASTERY", pad, 66);
+    var st = stats(heroes);
+    c.fillStyle = "#f0e6d2"; c.font = "22px " + SANS;
+    c.fillText("Maxed " + st.max + "   Partial " + st.part + "   Unstarted " + st.none + "   Trees mapped " + st.trees, pad, 108);
+    return Promise.all(IDS.map(function (id) { return loadImg("../tierlist/icons/" + id + ".webp"); })).then(function (imgs) {
+      IDS.forEach(function (id, i) {
+        var h = heroes[id], lv = h ? h.lv : 0;
+        var x = pad + (i % cols) * (cell + gap), y = top + Math.floor(i / cols) * (cell + 28 + gap);
+        c.save(); rr(c, x, y, cell, cell, 10); c.clip();
+        c.fillStyle = "#120e0a"; c.fillRect(x, y, cell, cell);
+        if (imgs[i]) { if (lv === 0) c.globalAlpha = 0.45; c.drawImage(imgs[i], 0, 0, imgs[i].width, imgs[i].height, x, y, cell, cell); }
+        c.restore();
+        c.lineWidth = lv === 6 ? 5 : 3;
+        if (lv === 6) {
+          var gr = c.createLinearGradient(x, y, x + cell, y + cell);
+          ["#e25a5a", "#e6b04a", "#6fc46f", "#4fb3d9", "#8a6be0"].forEach(function (col, k) { gr.addColorStop(k / 4, col); });
+          c.strokeStyle = gr;
+        } else c.strokeStyle = lv > 0 ? "#d99a3a" : "#4d3f27";
+        rr(c, x, y, cell, cell, 10); c.stroke();
+        if (lv > 0 && lv < 6) {
+          c.fillStyle = "rgba(20,16,11,.92)"; rr(c, x + cell - 36, y + 4, 32, 20, 10); c.fill();
+          c.fillStyle = "#f3d98f"; c.font = "700 14px " + SANS; c.textAlign = "center";
+          c.fillText(lv + "/6", x + cell - 20, y + 19); c.textAlign = "left";
+        }
+        c.fillStyle = lv ? "#f0e6d2" : "#a89a7c"; c.font = "15px " + SANS; c.textAlign = "center";
+        c.fillText(HEROES[i][1], x + cell / 2, y + cell + 20, cell); c.textAlign = "left";
+      });
+      c.fillStyle = "#a89a7c"; c.font = "16px " + SANS;
+      c.fillText("Unofficial fan-made tool, not affiliated with SOULS or Habby. Souls Organizer, Hero Mastery.", pad, H - 24);
+      return canvasBlob(cv);
+    });
+  }
+
+  function treeCard(id, h) {
+    var W = 760, H = 900;
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var c = cv.getContext("2d");
+    bg(c, W, H);
+    var name = HEROES[IDS.indexOf(id)][1];
+    c.fillStyle = "#e3b95b"; c.font = "700 36px " + FONT;
+    c.fillText(name.toUpperCase(), 190, 78);
+    c.fillStyle = "#f0e6d2"; c.font = "22px " + SANS;
+    c.fillText("Mastery level " + h.lv + "/6", 190, 114);
+    var act = activeBranches(h.nodes);
+    c.fillStyle = "#a89a7c"; c.font = "18px " + SANS;
+    c.fillText(act.length ? "Branches: " + act.map(function (b) { return BNAME[b] + " " + countBranch(h.nodes, BRANCHES.indexOf(b) + 1); }).join(", ") : "No branches mapped", 190, 144);
+    return loadImg("../tierlist/icons/" + id + ".webp").then(function (im) {
+      c.save(); rr(c, 40, 40, 120, 120, 14); c.clip(); c.fillStyle = "#120e0a"; c.fillRect(40, 40, 120, 120);
+      if (im) c.drawImage(im, 0, 0, im.width, im.height, 40, 40, 120, 120);
+      c.restore(); c.strokeStyle = "#c99a3b"; c.lineWidth = 3; rr(c, 40, 40, 120, 120, 14); c.stroke();
+      var y0 = 220, step = 120, pts = [];
+      for (var t = 0; t < 6; t++) {
+        var y = y0 + t * step;
+        c.strokeStyle = "#c99a3b"; c.lineWidth = 2; c.fillStyle = "#1a140e";
+        c.save(); c.translate(90, y); c.rotate(Math.PI / 4); c.fillRect(-24, -24, 48, 48); c.strokeRect(-24, -24, 48, 48); c.restore();
+        c.fillStyle = "#e3b95b"; c.font = "700 15px " + FONT; c.textAlign = "center";
+        c.fillText("Lv " + (t + 1), 90, y - 2);
+        c.fillStyle = "#f0e6d2"; c.font = "14px " + SANS; c.fillText(tierCount(h.nodes, t) + "/" + TIERS[t], 90, y + 16);
+        c.textAlign = "left";
+        var n = TIERS[t];
+        for (var i = 0; i < n; i++) {
+          var x = 190 + (i + 0.5) * (540 / n), v = h.nodes[slotOf(t, i)];
+          c.beginPath(); c.arc(x, y, 34, 0, Math.PI * 2);
+          c.fillStyle = v ? "#2a1f12" : "#17110a"; c.fill();
+          c.lineWidth = v ? 4 : 2; c.strokeStyle = v ? BCOL[BRANCHES[v - 1]] : "#4d3f27";
+          if (!v) c.setLineDash([6, 6]);
+          c.stroke(); c.setLineDash([]);
+          if (v) {
+            c.fillStyle = BCOL[BRANCHES[v - 1]]; c.beginPath(); c.arc(x + 26, y - 26, 11, 0, Math.PI * 2); c.fill();
+            c.fillStyle = "#fff"; c.font = "700 13px " + SANS; c.textAlign = "center";
+            c.fillText(BNAME[BRANCHES[v - 1]].charAt(0), x + 26, y - 21); c.textAlign = "left";
+          }
+          if (h.path[t] === i + 1) pts.push([x, y]);
+        }
+      }
+      if (pts.length > 1) {
+        c.strokeStyle = "#f3d98f"; c.lineWidth = 5; c.shadowColor = "rgba(243,217,143,.8)"; c.shadowBlur = 12;
+        c.beginPath(); pts.forEach(function (p, k) { k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke(); c.shadowBlur = 0;
+      }
+      c.fillStyle = "#a89a7c"; c.font = "15px " + SANS;
+      c.fillText("Gold line is the active path. B Beast, O Overlord, A Ancient. Unofficial fan-made tool.", 40, H - 26);
+      return canvasBlob(cv);
+    });
+  }
+
+  root.MS = {
+    IDS: IDS, HEROES: HEROES, INDEX: INDEX, TIERS: TIERS, OFFSET: OFFSET, SLOTS: SLOTS, BRANCHES: BRANCHES, BNAME: BNAME, BCOL: BCOL,
+    slotOf: slotOf, tierOf: tierOf, posName: posName, slotName: slotName, blankHero: blankHero,
+    sanitizeNodes: sanitizeNodes, sanitizePath: sanitizePath, sanitizeHero: sanitizeHero, sanitizeState: sanitizeState,
+    activeBranches: activeBranches, countBranch: countBranch, tierCount: tierCount, mapped: mapped, stats: stats,
+    encodeRoster: encodeRoster, encodeBuild: encodeBuild, decodeShare: decodeShare, rosterCard: rosterCard, treeCard: treeCard
+  };
+})(typeof window !== "undefined" ? window : globalThis);
