@@ -195,7 +195,7 @@
     var tab = view.tab;
     if (tab !== "combined" && lockedBranch(hero, tab)) tab = view.tab = "combined";
 
-    root.appendChild(h("div", { class: "top" }, [
+    root.appendChild(h("div", { class: "titlebar" }, [
       h("button", { type: "button", class: "btn", text: "< Roster", onclick: closeMapper }),
       h("h1", { class: "cin", text: "BRANCH MAPPER" })
     ]));
