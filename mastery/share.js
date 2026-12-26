@@ -188,6 +188,36 @@
     return s;
   }
 
+  var BICON = {
+    beast: ["M5 3L9 21", "M11 2L13 21", "M18 3L16 21"],
+    overlord: ["M3 18L5 7L9 12L12 5L15 12L19 7L21 18Z"],
+    ancient: ["M5 19C5 9 11 4 20 4C20 13 15 19 5 19Z", "M5 19L14 10"]
+  };
+  var BTXT = { beast: "#e9a39b", overlord: "#9dc0e6", ancient: "#a4d4ab" };
+  /* Branch icon + count pills, side by side along the bottom inside edge of a portrait. */
+  function branchPills(c, hero, x, y, cell) {
+    var list = BRANCHES.map(function (b, k) { return { b: b, n: countBranch(hero.nodes, k + 1) }; })
+      .filter(function (p) { return p.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 2);
+    if (!list.length) return;
+    var ph = 22, ic = 13, pad = 6, gp = 3, g = 4;
+    c.font = "700 14px " + SANS;
+    var ws = list.map(function (p) { return pad * 2 + ic + gp + c.measureText(String(p.n)).width; });
+    var total = ws.reduce(function (a, b) { return a + b; }, 0) + g * (list.length - 1);
+    var px = x + (cell - total) / 2, py = y + cell - 5 - ph;
+    list.forEach(function (p, k) {
+      c.fillStyle = "rgba(12,10,8,.82)"; rr(c, px, py, ws[k], ph, 11); c.fill();
+      c.strokeStyle = BCOL[p.b]; c.lineWidth = 1.5; rr(c, px, py, ws[k], ph, 11); c.stroke();
+      c.save(); c.translate(px + pad, py + (ph - ic) / 2); c.scale(ic / 24, ic / 24);
+      c.strokeStyle = BTXT[p.b]; c.lineWidth = 2.4; c.lineCap = "round"; c.lineJoin = "round";
+      BICON[p.b].forEach(function (d) { c.stroke(new Path2D(d)); });
+      c.restore();
+      c.fillStyle = BTXT[p.b]; c.textAlign = "left"; c.textBaseline = "middle";
+      c.fillText(String(p.n), px + pad + ic + gp, py + ph / 2 + 1);
+      c.textBaseline = "alphabetic";
+      px += ws[k] + g;
+    });
+  }
+
   function rosterCard(heroes) {
     var cols = 10, cell = 96, gap = 12, pad = 36;
     var rows = Math.ceil(IDS.length / cols);
@@ -200,14 +230,18 @@
     c.fillText("HERO MASTERY", pad, 66);
     var st = stats(heroes);
     c.fillStyle = "#f0e6d2"; c.font = "22px " + SANS;
-    c.fillText("Maxed " + st.max + "   Partial " + st.part + "   Unstarted " + st.none + "   Trees mapped " + st.trees, pad, 108);
+    c.fillText("Maxed " + st.max + "   Partial " + st.part + "   No Mastery " + st.none + "   Trees mapped " + st.trees, pad, 108);
     return Promise.all(IDS.map(function (id) { return loadImg("../tierlist/icons/" + id + ".webp"); })).then(function (imgs) {
       IDS.forEach(function (id, i) {
         var h = heroes[id], lv = h ? h.lv : 0;
         var x = pad + (i % cols) * (cell + gap), y = top + Math.floor(i / cols) * (cell + 28 + gap);
         c.save(); rr(c, x, y, cell, cell, 10); c.clip();
         c.fillStyle = "#120e0a"; c.fillRect(x, y, cell, cell);
-        if (imgs[i]) { if (lv === 0) c.globalAlpha = 0.45; c.drawImage(imgs[i], 0, 0, imgs[i].width, imgs[i].height, x, y, cell, cell); }
+        if (imgs[i]) {
+          if (lv === 0) c.globalAlpha = 0.45;
+          var iw = imgs[i].width, ih = imgs[i].height, sd = Math.min(iw, ih) / 1.14;
+          c.drawImage(imgs[i], (iw - sd) / 2, (ih - sd) * 0.35, sd, sd, x, y, cell, cell);
+        }
         c.restore();
         c.lineWidth = lv === 6 ? 5 : 3;
         if (lv === 6) {
@@ -221,6 +255,7 @@
           c.fillStyle = "#f3d98f"; c.font = "700 14px " + SANS; c.textAlign = "center";
           c.fillText(lv + "/6", x + cell - 20, y + 19); c.textAlign = "left";
         }
+        if (h) branchPills(c, h, x, y, cell);
         c.fillStyle = lv ? "#f0e6d2" : "#a89a7c"; c.font = "15px " + SANS; c.textAlign = "center";
         c.fillText(HEROES[i][1], x + cell / 2, y + cell + 20, cell); c.textAlign = "left";
       });
