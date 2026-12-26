@@ -117,8 +117,8 @@
   }
 
   /* ---------- roster ---------- */
-  var STATUS = [["all", "All"], ["max", "Maxed"], ["part", "Partial"], ["none", "Unstarted"], ["goals", "Goals"]];
-  var RACES = [["all", "All Races"]].concat(window.ROSTER_RACES);
+  var STATUS = [["all", "All"], ["max", "Maxed"], ["part", "Partial"], ["none", "No Mastery"], ["goals", "Goals"]];
+  var RACES = [["all", "All"]].concat(window.ROSTER_RACES);
   function statusOf(lv) { return lv === 6 ? "max" : lv > 0 ? "part" : "none"; }
 
   function buildFilters() {
@@ -127,7 +127,12 @@
       sp.appendChild(h("button", { type: "button", "data-v": s[0], text: s[1], onclick: function () { view.status = s[0]; render(); } }));
     });
     RACES.forEach(function (r) {
-      rp.appendChild(h("button", { type: "button", "data-v": r[0], text: r[1], onclick: function () { view.race = r[0]; render(); } }));
+      var all = r[0] === "all";
+      rp.appendChild(h("button", {
+        type: "button", "data-v": r[0], class: all ? "race-all" : "race-ic", text: all ? r[1] : null,
+        "aria-label": all ? "All races" : r[1], title: all ? "All races" : r[1],
+        onclick: function () { view.race = r[0]; render(); }
+      }, all ? [] : [h("img", { src: "../icons/race/" + r[0] + ".png", alt: "", width: "24", height: "24" })]));
     });
     $("search").addEventListener("input", function (e) { view.q = e.target.value.trim().toLowerCase(); renderGrid(); });
   }
@@ -137,14 +142,14 @@
     var cls = "hc " + (lv === 6 ? "max" : lv > 0 ? "part" : "l0");
     var pills = B.map(function (b, k) { return { b: b, n: MS.countBranch(hero.nodes, k + 1) }; })
       .filter(function (p) { return p.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 2);
-    var bits = [h("span", { class: "frame" }, [h("img", { src: iconUrl(id), alt: "", loading: "lazy", width: "76", height: "76" })])];
+    var chips = pills.length ? [h("span", { class: "bp", "aria-hidden": "true" }, pills.map(function (p) {
+      return h("span", { class: "bchip " + p.b }, [ICON[p.b](), h("span", { text: String(p.n) })]);
+    }))] : [];
+    var bits = [h("span", { class: "frame" }, [h("img", { src: iconUrl(id), alt: "", loading: "lazy", width: "76", height: "76" })].concat(chips))];
     if (lv > 0 && lv < 6) bits.push(h("span", { class: "cnt", text: lv + "/6" }));
     var goal = !ro() && lv < 6 && inGoals(id);
     if (goal) bits.push(h("span", { class: "goal", "aria-hidden": "true", text: "\u2605" }));
     bits.push(h("span", { class: "nm", text: hh[1] }));
-    bits.push(h("span", { class: "bp" }, pills.map(function (p) {
-      return h("span", { class: "bpill " + p.b }, [ICON[p.b](), h("span", { text: BN[p.b] + " " + p.n })]);
-    })));
     var label = hh[1] + ", mastery " + lv + " of 6" + (pills.length ? ", " + pills.map(function (p) { return BN[p.b] + " " + p.n; }).join(", ") : "") + (goal ? ", in goals" : "");
     return h("button", { type: "button", class: cls, "aria-label": label, onclick: function () { onHero(id); } }, bits);
   }
@@ -186,7 +191,7 @@
   function renderRoster() {
     var st = MS.stats(src());
     var s = clear($("stats"));
-    [[st.max, "Maxed (6/6)"], [st.part, "Partial (1-5/6)"], [st.none, "Unstarted (0/6)"], [st.trees, "Trees Mapped"]].forEach(function (x) {
+    [[st.max, "Maxed (6/6)"], [st.part, "Partial (1-5/6)"], [st.none, "No Mastery (0/6)"], [st.trees, "Trees Mapped"]].forEach(function (x) {
       s.appendChild(h("div", { class: "stat" }, [h("strong", { text: String(x[0]) }), h("span", { text: x[1] })]));
     });
     if (ro() && view.status === "goals") view.status = "all";
