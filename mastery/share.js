@@ -5,6 +5,13 @@
   var IDS = HEROES.map(function (h) { return h[0]; });
   var INDEX = {};
   IDS.forEach(function (id, i) { INDEX[id] = i; });
+  /* Display order: grouped by race, original order within a race. Indexes in HEROES (used by share links) never change. */
+  var RACE_ORDER = (root.ROSTER_RACES || []).map(function (r) { return r[0]; });
+  var ORDER = IDS.map(function (_, i) { return i; }).sort(function (a, b) {
+    return RACE_ORDER.indexOf(HEROES[a][2]) - RACE_ORDER.indexOf(HEROES[b][2]) || a - b;
+  });
+  /* Legacy r1 links were made when the roster had exactly 76 heroes; the heroes added later are unset. */
+  var R1_LEN = 76;
   var TIERS = [2, 3, 2, 3, 2, 1];
   var OFFSET = [0, 2, 5, 7, 10, 12];
   var SLOTS = 13;
@@ -116,7 +123,7 @@
       }
       if (s.indexOf("r1") === 0) {
         var parts = s.slice(2).split("~");
-        if (parts.length !== 2 || !/^[0-6]+$/.test(parts[0]) || parts[0].length !== IDS.length) return null;
+        if (parts.length !== 2 || !/^[0-6]+$/.test(parts[0]) || parts[0].length !== R1_LEN) return null;
         var heroes = {};
         IDS.forEach(function (id, i) {
           var lv = parts[0].charCodeAt(i) - 48;
@@ -231,8 +238,9 @@
     var st = stats(heroes);
     c.fillStyle = "#f0e6d2"; c.font = "22px " + SANS;
     c.fillText("Maxed " + st.max + "   Partial " + st.part + "   No Mastery " + st.none + "   Trees mapped " + st.trees, pad, 108);
-    return Promise.all(IDS.map(function (id) { return loadImg("../tierlist/icons/" + id + ".webp"); })).then(function (imgs) {
-      IDS.forEach(function (id, i) {
+    return Promise.all(ORDER.map(function (k) { return loadImg("../tierlist/icons/" + IDS[k] + ".webp"); })).then(function (imgs) {
+      ORDER.forEach(function (k, i) {
+        var id = IDS[k];
         var h = heroes[id], lv = h ? h.lv : 0;
         var x = pad + (i % cols) * (cell + gap), y = top + Math.floor(i / cols) * (cell + 28 + gap);
         c.save(); rr(c, x, y, cell, cell, 10); c.clip();
@@ -257,7 +265,7 @@
         }
         if (h) branchPills(c, h, x, y, cell);
         c.fillStyle = lv ? "#f0e6d2" : "#a89a7c"; c.font = "15px " + SANS; c.textAlign = "center";
-        c.fillText(HEROES[i][1], x + cell / 2, y + cell + 20, cell); c.textAlign = "left";
+        c.fillText(HEROES[k][1], x + cell / 2, y + cell + 20, cell); c.textAlign = "left";
       });
       c.fillStyle = "#a89a7c"; c.font = "16px " + SANS;
       c.fillText("Unofficial fan-made tool, not affiliated with SOULS or Habby. Souls Organizer, Hero Mastery.", pad, H - 24);
@@ -318,7 +326,7 @@
   }
 
   root.MS = {
-    IDS: IDS, HEROES: HEROES, INDEX: INDEX, TIERS: TIERS, OFFSET: OFFSET, SLOTS: SLOTS, BRANCHES: BRANCHES, BNAME: BNAME, BCOL: BCOL,
+    IDS: IDS, ORDER: ORDER, HEROES: HEROES, INDEX: INDEX, TIERS: TIERS, OFFSET: OFFSET, SLOTS: SLOTS, BRANCHES: BRANCHES, BNAME: BNAME, BCOL: BCOL,
     slotOf: slotOf, tierOf: tierOf, posName: posName, slotName: slotName, blankHero: blankHero,
     sanitizeNodes: sanitizeNodes, sanitizePath: sanitizePath, sanitizeHero: sanitizeHero, sanitizeState: sanitizeState,
     activeBranches: activeBranches, countBranch: countBranch, tierCount: tierCount, mapped: mapped, stats: stats,

@@ -178,7 +178,8 @@
       g.appendChild(list);
       return;
     }
-    MS.HEROES.forEach(function (hh, i) {
+    MS.ORDER.forEach(function (i) {
+      var hh = MS.HEROES[i];
       var lv = getHero(hh[0]).lv;
       if (view.status !== "all" && view.status !== "goals" && statusOf(lv) !== view.status) return;
       if (view.race !== "all" && hh[2] !== view.race) return;
