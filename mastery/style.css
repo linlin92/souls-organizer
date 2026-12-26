@@ -42,21 +42,23 @@ button,select,input{font:inherit;color:inherit}
 .search::placeholder{color:var(--mut)}
 
 /* hero grid */
-.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.7rem}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.35rem .7rem}
 .empty{grid-column:1/-1;color:var(--mut);padding:1.4rem 0;text-align:center}
-.hc{position:relative;display:flex;flex-direction:column;gap:.3rem;padding:0;border:0;background:transparent;cursor:pointer;text-align:center;min-width:0}
-.hc .frame{position:relative;padding:2px;border-radius:12px;background:var(--line);aspect-ratio:1/1;display:block}
-.hc .frame img{width:100%;height:100%;object-fit:cover;object-position:center 18%;border-radius:10px;display:block;background:#120e0a}
+.hc{position:relative;display:flex;flex-direction:column;gap:.2rem;padding:0;border:0;background:transparent;cursor:pointer;text-align:center;min-width:0}
+.hc .frame{--bd:var(--line);position:relative;padding:0;border-radius:12px;overflow:hidden;aspect-ratio:1/1;display:block}
+.hc .frame::after{content:"";position:absolute;inset:0;border-radius:12px;padding:2px;background:var(--bd);pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.hc .frame img{width:100%;height:100%;object-fit:cover;object-position:center 18%;border-radius:12px;display:block}
 .hc.l0 .frame img{filter:saturate(.45) brightness(.72)}
-.hc.l0 .frame{background:#352b1b}
-.hc.part .frame{background:var(--amber);box-shadow:0 0 0 1px rgba(217,154,58,.35)}
-.hc.max .frame{background:conic-gradient(from var(--ang),#e25a5a,#e6b04a,#6fc46f,#4fb3d9,#8a6be0,#e25a5a);box-shadow:0 0 14px rgba(230,176,74,.45);animation:spin 4s linear infinite}
+.hc.l0 .frame{--bd:#352b1b}
+.hc.part .frame{--bd:var(--amber);box-shadow:0 0 0 1px rgba(217,154,58,.35)}
+.hc.max .frame{box-shadow:0 0 14px rgba(230,176,74,.45)}
+.hc.max .frame::after{background:conic-gradient(from var(--ang),#e25a5a,#e6b04a,#6fc46f,#4fb3d9,#8a6be0,#e25a5a);animation:spin 4s linear infinite}
 @keyframes spin{to{--ang:360deg}}
 .hc:hover .frame{filter:brightness(1.12)}
 .hc .cnt{position:absolute;top:5px;right:5px;z-index:1;min-width:26px;padding:0 5px;height:18px;border-radius:9px;background:rgba(20,16,11,.9);border:1px solid var(--amber);color:#f3d98f;font-size:.7rem;font-weight:700;line-height:16px;text-align:center}
 .hc .nm{font-size:.78rem;line-height:1.2;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hc.l0 .nm{color:var(--mut)}
-.hc .bp{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:3px;min-height:22px}
+.hc .bp{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:3px;min-height:0}
 .bpill{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 6px;border-radius:10px;font-size:.66rem;font-weight:700;border:1px solid;white-space:nowrap}
 .bpill svg,.tab svg,.nbadge svg{width:11px;height:11px;flex:none}
 .bpill.beast{color:#e9a39b;border-color:var(--beast);background:rgba(180,82,74,.18)}
@@ -147,7 +149,7 @@ button,select,input{font:inherit;color:inherit}
 .foot p{margin:.3rem 0 0}
 .toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);z-index:60;max-width:92vw;padding:.7rem 1.1rem;border-radius:12px;background:#2a2014;border:1px solid var(--gold2);color:var(--ink)}
 
-@media (prefers-reduced-motion:reduce){.hc.max .frame{animation:none}}
+@media (prefers-reduced-motion:reduce){.hc.max .frame::after{animation:none}}
 @media (max-width:1000px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media (max-width:768px){
   .split{grid-template-columns:1fr}
@@ -165,8 +167,8 @@ button,select,input{font:inherit;color:inherit}
   .modal .box{width:100% !important;border-radius:18px 18px 0 0;padding-bottom:1.6rem}
 }
 @media (max-width:480px){
-  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
-  .hc .bp{min-height:42px}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem .55rem}
+  .hc .bp{min-height:0}
   .tab{font-size:.78rem}
   .tab .lk{font-size:.62rem}
 }
