@@ -91,6 +91,49 @@
     });
     return "r2" + ent.join(",");
   }
+  /* m3 compact: "m3" + base64url chars, each char holds two heroes (3 bits each, low bits = even index), trailing "A" (zero) chars trimmed.
+     Mapped trees follow after "~" as comma list of "idx36.nodes.path" (levels stay in the packed part). */
+  var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  function encodeCompact(heroes) {
+    var lv = IDS.map(function (id) { var h = heroes[id]; return h ? int(h.lv, 0, 6) : 0; });
+    var str = "", k;
+    for (k = 0; k * 2 < lv.length; k++) str += B64.charAt(lv[2 * k] | ((lv[2 * k + 1] || 0) << 3));
+    str = str.replace(/A+$/, "");
+    var ent = [];
+    IDS.forEach(function (id, i) {
+      var h = heroes[id];
+      if (h && mapped(h)) ent.push(i.toString(36) + "." + digits(h.nodes) + "." + digits(h.path));
+    });
+    return "m3" + str + (ent.length ? "~" + ent.join(",") : "");
+  }
+  function decodeCompact(body) {
+    var sp = body.split("~");
+    if (sp.length > 2 || !/^[A-Za-z0-9_-]*$/.test(sp[0]) || sp[0].length > Math.ceil(IDS.length / 2)) return null;
+    var heroes = {}, k, c, j;
+    for (k = 0; k < sp[0].length; k++) {
+      c = B64.indexOf(sp[0].charAt(k));
+      for (j = 0; j < 2; j++) {
+        var lv = (c >> (3 * j)) & 7, ix = 2 * k + j;
+        if (lv > 6) return null;
+        if (ix >= IDS.length) { if (lv) return null; continue; }
+        if (lv > 0) heroes[IDS[ix]] = { lv: lv, nodes: zeros(SLOTS), path: zeros(6) };
+      }
+    }
+    if (sp.length === 2) {
+      var ents = sp[1].split(",");
+      if (!sp[1] || ents.length > IDS.length) return null;
+      for (k = 0; k < ents.length; k++) {
+        var f = ents[k].split(".");
+        if (f.length !== 3 || !/^[0-9a-z]{1,2}$/.test(f[0])) return null;
+        var idx = parseInt(f[0], 36), nd = digitsToArr(f[1], SLOTS, 3), pt = digitsToArr(f[2], 6, 3);
+        if (!(idx >= 0 && idx < IDS.length) || !nd || !pt) return null;
+        var base = heroes[IDS[idx]] || { lv: 0 };
+        var hh = sanitizeHero({ lv: base.lv, nodes: nd, path: pt });
+        if (hh.lv > 0 || mapped(hh)) heroes[IDS[idx]] = hh;
+      }
+    }
+    return { type: "roster", heroes: heroes };
+  }
   function encodeBuild(id, h) {
     return "b1" + INDEX[id].toString(36) + "." + h.lv + "." + digits(h.nodes) + "." + digits(h.path);
   }
@@ -105,6 +148,7 @@
     try {
       var s = String(hash || "").replace(/^#/, "");
       if (s.length > 4000) return null;
+      if (s.indexOf("m3") === 0) return decodeCompact(s.slice(2));
       if (s.indexOf("r2") === 0) {
         var r2 = {}, body = s.slice(2);
         var es = body ? body.split(",") : [];
@@ -330,6 +374,6 @@
     slotOf: slotOf, tierOf: tierOf, posName: posName, slotName: slotName, blankHero: blankHero,
     sanitizeNodes: sanitizeNodes, sanitizePath: sanitizePath, sanitizeHero: sanitizeHero, sanitizeState: sanitizeState,
     activeBranches: activeBranches, countBranch: countBranch, tierCount: tierCount, mapped: mapped, stats: stats,
-    encodeRoster: encodeRoster, encodeBuild: encodeBuild, decodeShare: decodeShare, rosterCard: rosterCard, treeCard: treeCard
+    encodeRoster: encodeRoster, encodeCompact: encodeCompact, encodeBuild: encodeBuild, decodeShare: decodeShare, rosterCard: rosterCard, treeCard: treeCard
   };
 })(typeof window !== "undefined" ? window : globalThis);

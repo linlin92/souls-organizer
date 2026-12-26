@@ -410,7 +410,7 @@
   }
   function pngFail() { toast("The PNG card could not be created in this browser."); }
   function shareOverview() {
-    shareDialog("Share Overview", base() + "#" + MS.encodeRoster(src()), function () {
+    shareDialog("Share Overview", base() + "#" + MS.encodeCompact(src()), function () {
       MS.rosterCard(src()).then(function (b) { download(b, "hero-mastery-roster.png"); }, pngFail);
     });
   }
