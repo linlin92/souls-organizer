@@ -72,14 +72,17 @@
 
   /* ---------- hash codec ---------- */
   function digits(a) { return a.join(""); }
+  /* r2 sparse: "r2" + comma list of "idx36.lv" or "idx36.lv.nodes.path", only heroes with lv > 0 or a mapped tree. */
   function encodeRoster(heroes) {
-    var lv = IDS.map(function (id) { return heroes[id] ? heroes[id].lv : 0; }).join("");
     var ent = [];
     IDS.forEach(function (id, i) {
       var h = heroes[id];
-      if (h && mapped(h)) ent.push(i.toString(36) + "." + digits(h.nodes) + "." + digits(h.path));
+      if (!h || !(h.lv > 0 || mapped(h))) return;
+      var e = i.toString(36) + "." + h.lv;
+      if (mapped(h)) e += "." + digits(h.nodes) + "." + digits(h.path);
+      ent.push(e);
     });
-    return "r1" + lv + "~" + ent.join(",");
+    return "r2" + ent.join(",");
   }
   function encodeBuild(id, h) {
     return "b1" + INDEX[id].toString(36) + "." + h.lv + "." + digits(h.nodes) + "." + digits(h.path);
@@ -95,6 +98,22 @@
     try {
       var s = String(hash || "").replace(/^#/, "");
       if (s.length > 4000) return null;
+      if (s.indexOf("r2") === 0) {
+        var r2 = {}, body = s.slice(2);
+        var es = body ? body.split(",") : [];
+        if (es.length > IDS.length) return null;
+        for (var q = 0; q < es.length; q++) {
+          var p = es[q].split(".");
+          if ((p.length !== 2 && p.length !== 4) || !/^[0-9a-z]{1,2}$/.test(p[0]) || !/^[0-6]$/.test(p[1])) return null;
+          var ix = parseInt(p[0], 36);
+          if (!(ix >= 0 && ix < IDS.length) || Object.prototype.hasOwnProperty.call(r2, IDS[ix])) return null;
+          var nd = zeros(SLOTS), pt = zeros(6);
+          if (p.length === 4) { nd = digitsToArr(p[2], SLOTS, 3); pt = digitsToArr(p[3], 6, 3); if (!nd || !pt) return null; }
+          var rh = sanitizeHero({ lv: +p[1], nodes: nd, path: pt });
+          if (rh.lv > 0 || mapped(rh)) r2[IDS[ix]] = rh;
+        }
+        return { type: "roster", heroes: r2 };
+      }
       if (s.indexOf("r1") === 0) {
         var parts = s.slice(2).split("~");
         if (parts.length !== 2 || !/^[0-6]+$/.test(parts[0]) || parts[0].length !== IDS.length) return null;
