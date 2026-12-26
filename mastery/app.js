@@ -403,9 +403,9 @@
     return s;
   }
   var TIP = "Tip: partial heroes (1/6 to 5/6) have no border in game, so tap them in the roster to set their level manually.";
-  function rosterImport(file) {
-    toast("Reading the file in your browser...");
-    SC.scanRoster(file).then(function (found) {
+  function rosterImport(files) {
+    toast("Reading " + files.length + " file" + (files.length === 1 ? "" : "s") + " in your browser...");
+    SC.scanRosters(files).then(function (found) {
       var list = h("div", { class: "rv" }), rows = [];
       function addRow(id, thumb, on) {
         var cb = h("input", { type: "checkbox", "aria-label": "Include" }); cb.checked = on;
@@ -414,7 +414,7 @@
       }
       found.forEach(function (f) { addRow(f.id, f.thumb, true); });
       var body = h("div", {}, [
-        h("p", { class: "note", text: found.length ? "Found " + found.length + " tile" + (found.length === 1 ? "" : "s") + " with a rainbow border. Check each hero and fix any wrong guess before applying. Nothing is saved until you press Apply." : "No rainbow-bordered tiles were found. You can add heroes by hand below." }),
+        h("p", { class: "note", text: found.length ? "Found " + found.length + " maxed hero" + (found.length === 1 ? "" : "es") + " by their shimmer. Check each hero and fix any wrong guess before applying. Nothing is saved until you press Apply." : "No maxed hero shimmer was found. You can add heroes by hand below." }),
         list,
         h("p", { class: "note", text: TIP }),
         h("div", { class: "row" }, [
@@ -506,7 +506,7 @@
   $("shareRoster").addEventListener("click", shareOverview);
   $("exportBtn").addEventListener("click", exportJson);
   $("importBtn").addEventListener("click", function () { $("jsonFile").click(); });
-  $("rosterFile").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f) rosterImport(f); });
+  $("rosterFile").addEventListener("change", function (e) { var f = Array.prototype.slice.call(e.target.files); e.target.value = ""; if (f.length) rosterImport(f); });
   $("treeFile").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f && view.id) treeImport(f, view.id); });
   $("jsonFile").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f) importJson(f); });
   window.addEventListener("hashchange", applyHash);
