@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hero Mastery - SOULS ORGANIZER</title>
+<link rel="icon" type="image/png" href="../logo.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<main class="wrap">
+  <div id="banner" class="banner" hidden></div>
+
+  <section id="rosterView">
+    <div class="top">
+      <a class="back" href="../">&lt; Hub</a>
+      <h1 class="cin">HERO MASTERY</h1>
+      <div class="actions">
+        <button type="button" class="btn gold" id="upload">Upload Video / Photo</button>
+        <button type="button" class="btn" id="shareRoster">Share Overview</button>
+        <button type="button" class="btn" id="exportBtn">Export Backup</button>
+        <button type="button" class="btn" id="importBtn">Import Backup</button>
+      </div>
+    </div>
+    <p class="lead">Track each hero's mastery level and map optional branches. Saved in this browser.</p>
+
+    <div class="stats" id="stats" aria-live="polite"></div>
+
+    <div class="filters">
+      <div class="pills" id="statusPills" role="group" aria-label="Status filter"></div>
+      <div class="pills" id="racePills" role="group" aria-label="Race filter"></div>
+      <input class="search" id="search" type="search" placeholder="Search heroes" aria-label="Search heroes" autocomplete="off">
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="mapper" hidden></section>
+
+  <footer class="foot">
+    <p>Made for the community. 🫶</p>
+    <p>Disclaimer: This is an unofficial fan-made tool, not affiliated with, endorsed by, or connected to SOULS or Habby. Information shown is for personal reference only, and screenshots are processed locally in your browser without being uploaded. Use at your own risk.</p>
+  </footer>
+</main>
+<input type="file" id="rosterFile" accept="video/*,image/*" hidden>
+<input type="file" id="treeFile" accept="image/*" hidden>
+<input type="file" id="jsonFile" accept="application/json,.json" hidden>
+<script src="roster.js"></script>
+<script src="share.js"></script>
+<script src="scan.js"></script>
+<script src="app.js"></script>
+</body></html>
