@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Assemble the hub
         run: |
-          mkdir -p public/artifact/icons public/artifact/icons-old public/artifact/icons/ui public/artifact/fonts public/gear public/runes public/tierlist public/mastery
+          mkdir -p public/artifact/icons public/artifact/icons-old public/artifact/icons/ui public/artifact/fonts public/gear public/runes public/tierlist public/mastery public/gear-preset public/icons/gear
           cp hub/index.html public/index.html
           cp hub/logo.png public/logo.png
           mkdir -p public/assets
@@ -29,6 +29,8 @@ jobs:
           cp tierlist/index.html public/tierlist/index.html
           cp -r tierlist/icons public/tierlist/
           cp mastery/index.html mastery/style.css mastery/roster.js mastery/share.js mastery/app.js public/mastery/
+          cp gear-preset/index.html gear-preset/style.css public/gear-preset/
+          cp icons/gear/*.png public/icons/gear/
           cp -r gear/src gear/data gear/icons gear/fonts public/gear/
           for f in artifact/icons/*.png artifact/icons-old/*.png artifact/icons/ui/*.png artifact/fonts/*.woff2; do
             base64 -d "$f" > "public/$f"
