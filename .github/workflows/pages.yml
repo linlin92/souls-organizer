@@ -28,7 +28,7 @@ jobs:
           cp gear/index.html public/gear/index.html
           cp tierlist/index.html public/tierlist/index.html
           cp -r tierlist/icons public/tierlist/
-          cp mastery/index.html mastery/style.css mastery/roster.js mastery/share.js mastery/scan.js mastery/app.js public/mastery/
+          cp mastery/index.html mastery/style.css mastery/roster.js mastery/share.js mastery/app.js public/mastery/
           cp -r gear/src gear/data gear/icons gear/fonts public/gear/
           for f in artifact/icons/*.png artifact/icons-old/*.png artifact/icons/ui/*.png artifact/fonts/*.woff2; do
             base64 -d "$f" > "public/$f"
