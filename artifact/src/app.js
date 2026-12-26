@@ -8,7 +8,7 @@
     rules: await load("data/rules.json"),
     upgrade: await load("data/upgrade_cost.json"),
   };
-  const NOTES = (await load("data/priority_notes.json")).notes; // Yustian's per-Mythic priority sheet (display only)
+  const NOTES = (await load("data/priority_notes.json")).notes; // Per-Mythic priority sheet (display only)
   const special = await load("data/special.json"); // Faded Artifact (fodder): recognised so it is never mistaken for a real artifact
   const templates = [...data.artifacts, ...special]; // everything the reader can recognise (incl. skipped free items)
   const everything = [...data.artifacts, ...special.filter((a) => !a.ignore)]; // everything the user can pick or add
@@ -202,7 +202,7 @@
   const primalList = data.artifacts.filter((a) => a.rarity === "Primal").sort(byName);
   const legendList = data.artifacts.filter((a) => a.rarity === "Legendary").sort(byName);
   const pvpOnly = (id) => { const l = rulesItems.filter((i) => i.id === id); return l.length > 0 && l.every((i) => i.focus === "pvp"); };
-  // Each rarity section has a tab bar by class (Yustian's class list, stored as "class" in data/artifacts.json); under the active tab a compact grid
+  // Each rarity section has a tab bar by class (the class list, stored as "class" in data/artifacts.json); under the active tab a compact grid
   // of cards (icon, name, small number input), A-Z. All panels stay in the DOM (only hidden), so typed values survive switching tabs.
   const CLASSES = ["Dealer", "Tanker", "Healer", "Supporter", "Neutral"].map((c) => [c, `<img class="ci" src="${vq("icons/ui/class-" + c.toLowerCase() + ".png")}" alt="" width="20" height="20">`]);
   const card = (a, label, id) => `<label class="f cardf"><img class="ai" loading="lazy" decoding="async" src="icons/${a.id}.png${SV ? "?v=" + SV : ""}" alt="" width="40" height="40"><span class="fl">${esc(label)}</span><input id="${id}" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="${esc(label)}, how many"></label>`;
@@ -680,7 +680,7 @@
     }
     return { mythics, primals, legendaryCopies };
   }
-  // The list of the whole priority sheet, grouped like Yustian's list. readonly = the "Priority List" guide: no Done/Missing pills, no needs.
+  // The list of the whole priority sheet, grouped like the priority sheet. readonly = the "Priority List" guide: no Done/Missing pills, no needs.
   const CAREFUL_NOTE = "Because of the cost and the future Primals yet to come. They are never suggested automatically.";
   const DONT_NOTE = "These are never suggested.";
   const PRIMALS = data.rules.caution.map((c) => [c.id, c.name]); // Consider very carefully: Primal Mace of Judgment, Primal Staff of Bloodlord, World Tree Branch
@@ -731,7 +731,7 @@
     if (topWarn) extras.push("The top row of a screenshot was not read. Add a clearer one that shows that row fully visible if an artifact is missing.");
     else if ($("notes").querySelector(".warn")) extras.push("One of your screenshots seems cut off at the edge, so an artifact may be missing.");
     renderAdvice($("out"), res, extras, st);
-    // "See every artifact on the list": EVERY group of the list, named like Yustian's list (Basic, Intermediate, Advanced, Optional for advanced,
+    // "See every artifact on the list": EVERY group of the list, named like the priority sheet (Basic, Intermediate, Advanced, Optional for advanced,
     // PvP-Focus, PvE-Focus, Late, Don't craft, Consider very carefully), never "Tier N". An additional copy says which copy it is ("2nd copy").
     const groups = listHTML(res, false);
     const poolGroup = (res.pool || []).length && groups ? `<h5 class="tg">Optional</h5><ul class="lst al">${res.pool.map((s) => stRow({ id: s.id, name: s.name, done: s.done, need: s.need, owned: s.owned }, "", haveLine(s) + (s.done || s.have >= s.qty ? "" : `<small class="need">Need ${s.qty - s.have} more ${aiImg(s.ingredientId)}${esc(s.ingredient)} (${s.have}/${s.qty})</small>`))).join("")}</ul>` : "";

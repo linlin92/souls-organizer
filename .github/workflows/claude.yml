@@ -1,7 +1,7 @@
 name: Claude Code
 
 # Runs Claude Code when the repo owner mentions @claude in a PR or issue comment.
-# Uses Evan's Claude subscription token (repo secret CLAUDE_CODE_OAUTH_TOKEN).
+# Uses the repository's Claude subscription token (repo secret CLAUDE_CODE_OAUTH_TOKEN).
 # Only the OWNER can trigger it, so nobody else can spend the plan.
 on:
   issue_comment:

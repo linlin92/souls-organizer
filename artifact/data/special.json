@@ -12,6 +12,6 @@
   "rarity": "Legendary",
   "special": true,
   "ignore": true,
-  "note": "Free Habby item, never used in any crafting (Yustian). Kept only as an internal template so a tile of it is silently skipped: not listed, not flagged, not counted, not fodder."
+  "note": "Free Habby item, never used in any crafting. Kept only as an internal template so a tile of it is silently skipped: not listed, not flagged, not counted, not fodder."
  }
 ]

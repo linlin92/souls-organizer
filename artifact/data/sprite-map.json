@@ -1,5 +1,5 @@
 {
- "note": "Mapping of the 70 sprites in Yustian's zip to artifact ids (found by masked template matching against the first icon set at 2x scale), and where each sprite sits in the 260x260 icon. item_605101 is the Faded Artifact; The zip has no sprite for Adventurer's Chronicle (removed from the artifact list, its old icon is the internal 'ignore' template).",
+ "note": "Mapping of the 70 sprites in the source zip to artifact ids (found by masked template matching against the first icon set at 2x scale), and where each sprite sits in the 260x260 icon. item_605101 is the Faded Artifact; The zip has no sprite for Adventurer's Chronicle (removed from the artifact list, its old icon is the internal 'ignore' template).",
  "mapped": {
   "legendary-24": {
    "sprite": "Legendary/item_605001.png",

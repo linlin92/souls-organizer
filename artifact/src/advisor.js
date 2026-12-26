@@ -5,7 +5,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const COPIES_PER_CRAFT = 4;
 
-  // Copies one Legendary tile counts for (Yustian's rule). Resetting a transcended tile returns ALL its copies
+  // Copies one Legendary tile counts for (the copy-count rule). Resetting a transcended tile returns ALL its copies
   // (and the essence and the fodder), so every copy counts toward the 4 crafting copies of that artifact.
   // Per transcended tile:  1 diamond = 2 copies, 2 diamonds = 2 copies (+2 fodder, not counted), 3 diamonds = 4 copies (+2 fodder, not counted).
   // A printed number N on a tile WITH diamonds means N transcended tiles at that level: copies = N x per-tile copies
@@ -25,7 +25,7 @@
   function legendaryCopies(tiles) {
     return tiles.reduce((s, t) => s + tileCopies(t), 0);
   }
-  // Unequipped Mythics stack (Yustian): a Mythic tile with printed number N = N owned; no number (or equipped) = 1. Mythics have no diamonds.
+  // Unequipped Mythics stack: a Mythic tile with printed number N = N owned; no number (or equipped) = 1. Mythics have no diamonds.
   function mythicCopies(t) { return t.count != null && t.count > 0 ? t.count : 1; }
   // Mythics: levels are NOT checked, owning a copy counts as maxed (+50). state.mythics[id] is a count (or an array, its length is used).
   const ownedCount = (v) => (Array.isArray(v) ? v.length : v || 0);
@@ -378,7 +378,7 @@
   }
   const blockGroups = (res) => { const m = new Map(); for (const b of res.blockers) { if (!m.has(b.itemId)) m.set(b.itemId, { id: b.itemId, name: b.item, list: [] }); m.get(b.itemId).list.push(b); } return [...m.values()]; };
   const nth = (g) => (g.need === 2 ? " (the second one)" : g.need > 2 ? ` (${g.need} in total)` : "");
-  // group names of Yustian's list (shown instead of "Tier N")
+  // group names of the priority sheet (shown instead of "Tier N")
   const TIER_NAMES = { 1: "Basic", 2: "Intermediate", 3: "Advanced", 4: "PvP/PvE-Focus", 5: "Late" };
   const TN = (n) => TIER_NAMES[n] || "tier " + n;
   const joinNames = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0] || "");
