@@ -60,6 +60,7 @@ button,select,input{font:inherit;color:inherit}
 @keyframes spin{to{--ang:360deg}}
 .hc:hover .frame{filter:brightness(1.12)}
 .hc .cnt{position:absolute;top:5px;right:5px;z-index:1;min-width:26px;padding:0 5px;height:18px;border-radius:9px;background:rgba(20,16,11,.9);border:1px solid var(--amber);color:#f3d98f;font-size:.7rem;font-weight:700;line-height:16px;text-align:center}
+.hc .goal{position:absolute;top:5px;left:5px;z-index:1;width:18px;height:18px;border-radius:50%;background:rgba(20,16,11,.9);border:1px solid var(--gold2);color:var(--gold);font-size:.68rem;line-height:16px;text-align:center}
 .hc .nm{font-size:.78rem;line-height:1.2;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hc.l0 .nm{color:var(--mut)}
 .hc .bp{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:3px;min-height:0}
@@ -68,6 +69,19 @@ button,select,input{font:inherit;color:inherit}
 .bpill.beast{color:#e9a39b;border-color:var(--beast);background:rgba(180,82,74,.18)}
 .bpill.overlord{color:#9dc0e6;border-color:var(--overlord);background:rgba(79,127,179,.18)}
 .bpill.ancient{color:#a4d4ab;border-color:var(--ancient);background:rgba(95,154,104,.18)}
+
+/* goals */
+.grid.goalmode{display:block}
+.glist{display:flex;flex-direction:column;gap:.45rem}
+.grow{display:flex;align-items:center;gap:.5rem;padding:.4rem .6rem;border:1px solid var(--line);border-radius:12px;background:rgba(32,25,18,.78)}
+.grow .rank{min-width:2.2rem;font-family:"Cinzel",Palatino,Georgia,serif;color:var(--gold);font-size:1.05rem}
+.gpick{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;gap:.6rem;padding:0;border:0;background:transparent;cursor:pointer;text-align:left}
+.gpick img{width:44px;height:44px;border-radius:10px;object-fit:cover;object-position:center 18%;border:1px solid var(--line2);flex:none}
+.gn{display:flex;flex-direction:column;min-width:0}
+.gn strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gn span{color:var(--mut);font-size:.8rem}
+.btn.sm{min-height:40px;padding:0 .7rem;font-size:.85rem}
+.goalbtn[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);background:rgba(227,185,91,.12)}
 
 /* modal */
 .modal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(8,6,3,.72)}
@@ -84,17 +98,6 @@ button,select,input{font:inherit;color:inherit}
 .urlbox{width:100%;min-height:44px;padding:0 .8rem;border-radius:10px;border:1px solid var(--line2);background:rgba(20,16,11,.8)}
 .note{color:var(--mut);font-size:.88rem;margin:.5rem 0 0}
 .warn{color:#e9a39b}
-.rv{display:flex;flex-direction:column;gap:.5rem;margin-top:.7rem}
-.rv .it{display:flex;align-items:center;gap:.6rem;padding:.4rem .5rem;border:1px solid var(--line);border-radius:10px}
-.rv canvas{width:52px;height:52px;border-radius:8px;background:#120e0a;flex:none}
-.rv select{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line2);background:#17110a;padding:0 .5rem}
-.rv input[type=checkbox]{width:22px;height:22px;accent-color:#c99a3b}
-.prev{width:100%;border:1px solid var(--line);border-radius:10px;background:#0e0b07;display:block}
-.sl{display:grid;grid-template-columns:auto 1fr;gap:.2rem .7rem;align-items:center;margin-top:.5rem;font-size:.85rem;color:var(--mut)}
-.sl input{width:100%}
-.slotgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;margin-top:.6rem}
-.slotgrid label{display:flex;gap:.4rem;align-items:center;font-size:.82rem;color:var(--mut)}
-.slotgrid select{flex:1;min-width:0;min-height:40px;border-radius:8px;border:1px solid var(--line2);background:#17110a}
 
 /* mapper */
 .mhead{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:.4rem}
@@ -172,6 +175,10 @@ button,select,input{font:inherit;color:inherit}
   .modal .box{width:100% !important;border-radius:18px 18px 0 0;padding-bottom:1.6rem}
 }
 @media (max-width:480px){
+  #statusPills{flex-wrap:nowrap;overflow:visible;gap:.3rem}
+  #statusPills button{flex:1 1 auto;padding:0 .45rem;font-size:.82rem}
+  .grow{flex-wrap:wrap}
+  .gpick{flex-basis:calc(100% - 3rem)}
   .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem .55rem}
   .hc .bp{min-height:0}
   .tab{font-size:.78rem}
