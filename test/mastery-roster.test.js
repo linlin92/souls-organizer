@@ -47,3 +47,59 @@ test("tier list has the same 78 heroes, mastery page is cache-busted", () => {
   assert.ok(idx.includes('roster.js?v=1"'));
   for (const id of ["tades", "ulgor"]) assert.ok(fs.existsSync(path.join(root, "tierlist/icons", id + ".webp")));
 });
+
+const zero = () => ({ nodes: new Array(13).fill(0), path: new Array(6).fill(0) });
+const mk = (lv) => ({ lv, ...zero() });
+const rt = (heroes) => MS.decodeShare("#" + MS.encodeCompact(heroes));
+
+test("m3 round-trips empty, sparse and full rosters", () => {
+  assert.equal(MS.encodeCompact({}), "m3");
+  assert.deepEqual(rt({}), { type: "roster", heroes: {} });
+  const sparse = { idina: mk(6), vescura: mk(3) };
+  const enc = MS.encodeCompact(sparse);
+  assert.match(enc, /^m3[A-Za-z0-9_-]+$/);
+  assert.deepEqual(rt(sparse).heroes, sparse);
+  const full = {};
+  MS.IDS.forEach((id, i) => { full[id] = mk((i % 6) + 1); });
+  full[MS.IDS[77]] = mk(6);
+  const fe = MS.encodeCompact(full);
+  assert.ok(fe.length <= 41 && fe.slice(2).length <= 40, fe);
+  assert.match(fe, /^m3[A-Za-z0-9_-]+$/);
+  assert.deepEqual(rt(full).heroes, full);
+  const maxed = {};
+  MS.IDS.forEach((id) => { maxed[id] = mk(6); });
+  assert.ok(MS.encodeCompact(maxed).length <= 41);
+  assert.equal(MS.encodeCompact({ [MS.IDS[0]]: mk(6), [MS.IDS[3]]: mk(1) }).length < 12, true);
+});
+
+test("m3 keeps branch mappings", () => {
+  const nodes = new Array(13).fill(0); nodes[0] = 1; nodes[2] = 1; nodes[5] = 2;
+  const path = [1, 0, 0, 0, 0, 0];
+  const heroes = { idina: { lv: 4, nodes, path }, ulgor: { lv: 0, nodes, path } };
+  const d = rt(heroes);
+  assert.deepEqual(d.heroes, MS.sanitizeState({ heroes }));
+  assert.equal(d.heroes.idina.lv, 4);
+});
+
+test("m3 forward compatible and rejects malformed payloads", () => {
+  const d = MS.decodeShare("#m3G"); // idina 6, second hero 0... 'G' = 6
+  assert.equal(d.heroes.idina.lv, 6);
+  assert.equal(Object.keys(d.heroes).length, 1);
+  assert.equal(d.heroes.tades, undefined);
+  assert.equal(MS.decodeShare("#m3A="), null);
+  assert.equal(MS.decodeShare("#m3a.b"), null);
+  assert.equal(MS.decodeShare("#m3H"), null, "level 7 is invalid");
+  assert.equal(MS.decodeShare("#m3A" + "A".repeat(40)), null, "too long");
+  assert.equal(MS.decodeShare("#m3A~zz.1.2"), null);
+});
+
+test("legacy r1/r2/b1 links still decode identically", () => {
+  const r2 = MS.decodeShare("#r20.6.2100000000000.100000,1.3");
+  assert.equal(r2.heroes.idina.lv, 6);
+  assert.equal(r2.heroes.idina.nodes[0], 2);
+  assert.equal(MS.decodeShare("#r2").type, "roster");
+  const b = MS.encodeBuild("idina", { lv: 2, nodes: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], path: [1, 0, 0, 0, 0, 0] });
+  assert.equal(b, "b10.2.1000000000000.100000");
+  assert.equal(MS.decodeShare(b).hero.nodes[0], 1);
+  assert.equal(MS.decodeShare("#" + MS.encodeRoster({ idina: mk(2) })).heroes.idina.lv, 2);
+});
