@@ -45,9 +45,37 @@
   }
 
   /* ---------- state ---------- */
-  var state = { heroes: {} };
-  try { var raw = localStorage.getItem(KEY); if (raw) state.heroes = MS.sanitizeState(JSON.parse(raw)); } catch (e) { state.heroes = {}; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ heroes: state.heroes })); } catch (e) { /* storage blocked */ } }
+  var state = { heroes: {}, goals: [] };
+  /* goals: ordered, unique, known hero ids that are not yet 6/6 */
+  function cleanGoals(list, heroes) {
+    var seen = {}, out = [];
+    (Array.isArray(list) ? list : []).forEach(function (id) {
+      if (typeof id !== "string" || seen[id] || MS.INDEX[id] == null) return;
+      if (heroes[id] && heroes[id].lv === 6) return;
+      seen[id] = 1; out.push(id);
+    });
+    return out;
+  }
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) { var parsed = JSON.parse(raw); state.heroes = MS.sanitizeState(parsed); state.goals = cleanGoals(parsed && parsed.goals, state.heroes); }
+  } catch (e) { state.heroes = {}; state.goals = []; }
+  function save() {
+    state.goals = cleanGoals(state.goals, state.heroes);
+    try { localStorage.setItem(KEY, JSON.stringify({ heroes: state.heroes, goals: state.goals })); } catch (e) { /* storage blocked */ }
+  }
+  function inGoals(id) { return state.goals.indexOf(id) >= 0; }
+  function toggleGoal(id) {
+    var i = state.goals.indexOf(id);
+    if (i >= 0) state.goals.splice(i, 1); else state.goals.push(id);
+    save(); render();
+  }
+  function moveGoal(id, d) {
+    var i = state.goals.indexOf(id), j = i + d;
+    if (i < 0 || j < 0 || j >= state.goals.length) return;
+    state.goals[i] = state.goals[j]; state.goals[j] = id;
+    save(); render();
+  }
 
   var view = { mode: "roster", id: null, tab: "combined", status: "all", race: "all", q: "", shared: null };
   function ro() { return !!view.shared; }
@@ -89,7 +117,7 @@
   }
 
   /* ---------- roster ---------- */
-  var STATUS = [["all", "All"], ["max", "Maxed"], ["part", "Partial"], ["none", "Unstarted"]];
+  var STATUS = [["all", "All"], ["max", "Maxed"], ["part", "Partial"], ["none", "Unstarted"], ["goals", "Goals"]];
   var RACES = [["all", "All Races"]].concat(window.ROSTER_RACES);
   function statusOf(lv) { return lv === 6 ? "max" : lv > 0 ? "part" : "none"; }
 
@@ -111,19 +139,43 @@
       .filter(function (p) { return p.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 2);
     var bits = [h("span", { class: "frame" }, [h("img", { src: iconUrl(id), alt: "", loading: "lazy", width: "76", height: "76" })])];
     if (lv > 0 && lv < 6) bits.push(h("span", { class: "cnt", text: lv + "/6" }));
+    var goal = !ro() && lv < 6 && inGoals(id);
+    if (goal) bits.push(h("span", { class: "goal", "aria-hidden": "true", text: "\u2605" }));
     bits.push(h("span", { class: "nm", text: hh[1] }));
     bits.push(h("span", { class: "bp" }, pills.map(function (p) {
       return h("span", { class: "bpill " + p.b }, [ICON[p.b](), h("span", { text: BN[p.b] + " " + p.n })]);
     })));
-    var label = hh[1] + ", mastery " + lv + " of 6" + (pills.length ? ", " + pills.map(function (p) { return BN[p.b] + " " + p.n; }).join(", ") : "");
+    var label = hh[1] + ", mastery " + lv + " of 6" + (pills.length ? ", " + pills.map(function (p) { return BN[p.b] + " " + p.n; }).join(", ") : "") + (goal ? ", in goals" : "");
     return h("button", { type: "button", class: cls, "aria-label": label, onclick: function () { onHero(id); } }, bits);
+  }
+
+  function goalRow(id, k, total) {
+    var lv = getHero(id).lv;
+    return h("div", { class: "grow" }, [
+      h("span", { class: "rank", text: "#" + (k + 1) }),
+      h("button", { type: "button", class: "gpick", "aria-label": heroName(id) + ", mastery " + lv + " of 6, open", onclick: function () { openPicker(id); } }, [
+        h("img", { src: iconUrl(id), alt: "" }),
+        h("span", { class: "gn" }, [h("strong", { text: heroName(id) }), h("span", { text: "Mastery " + lv + "/6" })])
+      ]),
+      h("button", { type: "button", class: "btn sm", text: "Up", disabled: k === 0, "aria-label": "Move " + heroName(id) + " up", onclick: function () { moveGoal(id, -1); } }),
+      h("button", { type: "button", class: "btn sm", text: "Down", disabled: k === total - 1, "aria-label": "Move " + heroName(id) + " down", onclick: function () { moveGoal(id, 1); } }),
+      h("button", { type: "button", class: "btn sm", text: "Remove", "aria-label": "Remove " + heroName(id) + " from goals", onclick: function () { toggleGoal(id); } })
+    ]);
   }
 
   function renderGrid() {
     var g = clear($("grid")), n = 0;
+    g.classList.toggle("goalmode", view.status === "goals" && !ro());
+    if (view.status === "goals" && !ro()) {
+      if (!state.goals.length) { g.appendChild(h("p", { class: "empty", text: "No goals yet. Open a hero and tap Add to Goals." })); return; }
+      var list = h("div", { class: "glist" });
+      state.goals.forEach(function (id, k) { list.appendChild(goalRow(id, k, state.goals.length)); });
+      g.appendChild(list);
+      return;
+    }
     MS.HEROES.forEach(function (hh, i) {
       var lv = getHero(hh[0]).lv;
-      if (view.status !== "all" && statusOf(lv) !== view.status) return;
+      if (view.status !== "all" && view.status !== "goals" && statusOf(lv) !== view.status) return;
       if (view.race !== "all" && hh[2] !== view.race) return;
       if (view.q && hh[1].toLowerCase().indexOf(view.q) < 0) return;
       g.appendChild(heroCard(i)); n++;
@@ -137,7 +189,12 @@
     [[st.max, "Maxed (6/6)"], [st.part, "Partial (1-5/6)"], [st.none, "Unstarted (0/6)"], [st.trees, "Trees Mapped"]].forEach(function (x) {
       s.appendChild(h("div", { class: "stat" }, [h("strong", { text: String(x[0]) }), h("span", { text: x[1] })]));
     });
-    Array.prototype.forEach.call($("statusPills").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === view.status)); });
+    if (ro() && view.status === "goals") view.status = "all";
+    Array.prototype.forEach.call($("statusPills").children, function (b) {
+      var v = b.getAttribute("data-v");
+      if (v === "goals") { b.hidden = ro(); b.textContent = "Goals " + state.goals.length; }
+      b.setAttribute("aria-pressed", String(v === view.status));
+    });
     Array.prototype.forEach.call($("racePills").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === view.race)); });
     renderGrid();
   }
@@ -155,10 +212,21 @@
     var row = h("div", { class: "lvl", role: "group", "aria-label": "Mastery level" }, [0, 1, 2, 3, 4, 5, 6].map(function (n) {
       return h("button", { type: "button", "aria-pressed": String(hero.lv === n), text: String(n), onclick: function () { edit(id, function (x) { x.lv = n; }); closeModal(); } });
     }));
+    var goalBtn = null;
+    if (hero.lv < 6) {
+      var paint = function () {
+        var on = inGoals(id);
+        goalBtn.textContent = on ? "In Goals" : "Add to Goals";
+        goalBtn.setAttribute("aria-pressed", String(on));
+      };
+      goalBtn = h("button", { type: "button", class: "btn goalbtn", onclick: function () { toggleGoal(id); paint(); } });
+      paint();
+    }
     var body = h("div", {}, [
       h("div", { class: "picker-head" }, [h("img", { src: iconUrl(id), alt: "" }), h("div", {}, [h("strong", { text: heroName(id) }), h("div", { class: "note", text: "Choose mastery level 0 to 6" })])]),
       row,
       h("div", { class: "row" }, [
+        goalBtn,
         h("button", { type: "button", class: "btn gold", text: "Map Branches", onclick: function () { closeModal(); openMapper(id); } }),
         h("button", { type: "button", class: "btn", text: "Close", onclick: closeModal })
       ])
@@ -348,7 +416,7 @@
 
   /* ---------- backup ---------- */
   function exportJson() {
-    download(new Blob([JSON.stringify({ app: "souls-hero-mastery", v: 1, heroes: state.heroes })], { type: "application/json" }), "hero-mastery-backup.json");
+    download(new Blob([JSON.stringify({ app: "souls-hero-mastery", v: 1, heroes: state.heroes, goals: state.goals })], { type: "application/json" }), "hero-mastery-backup.json");
   }
   function importJson(file) {
     var fr = new FileReader();
@@ -358,7 +426,7 @@
         if (!d || typeof d !== "object" || !d.heroes) throw new Error("bad");
         var s = MS.sanitizeState(d);
         if (!confirm("Replace your current roster with this backup (" + Object.keys(s).length + " heroes)?")) return;
-        state.heroes = s; save(); render(); toast("Backup imported.");
+        state.heroes = s; state.goals = cleanGoals(d.goals, s); save(); render(); toast("Backup imported.");
       } catch (e) { toast("That file is not a valid Hero Mastery backup."); }
     };
     fr.onerror = function () { toast("The file could not be read."); };

@@ -172,8 +172,46 @@
     return { x: x, y: c.y + Math.round(c.h * 0.05), w: w, h: Math.min(w, Math.round(c.h * 0.68)) };
   }
 
-  /* Shimmer score: magenta presence AND diagonal (+/-45 degree) diamond lattice edges near that magenta.
-     Plain purple hair (no lattice) and dark diagonal patterns (no magenta) both fail. */
+  /* Warm glow pixel: bright golden-orange or pink/magenta, bright relative to the card's own luminance. */
+  function isGlow(r, g, b, thr) {
+    var lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (lum < thr) return false;
+    var q = hsv(r, g, b);
+    return q[1] >= 0.2 && ((q[0] >= 10 && q[0] <= 65) || (q[0] >= 270 && q[0] <= 350));
+  }
+
+  /* Constant maxed signal: bright glowing top-right corner sparkle plus a bright glowing outer frame.
+     Everything is relative to the card rect (c.x, c.y, c.w, c.h) and to the card's own mean luminance,
+     so it does not depend on resolution or aspect ratio. Unmaxed cards have a dull flat frame (lum below thr). */
+  function glowScore(img, gray, c) {
+    var W = img.width, H = img.height, d = img.data, x, y, i;
+    var pr = portraitRect(c), sum = 0, n = 0;
+    for (y = Math.max(0, pr.y); y < Math.min(H, pr.y + pr.h); y += 2) for (x = Math.max(0, pr.x); x < Math.min(W, pr.x + pr.w); x += 2) { sum += gray[y * W + x]; n++; }
+    var mean = n ? sum / n : 0, thr = Math.max(185, mean * 1.35);
+    /* top-right corner sparkle */
+    var cx0 = Math.max(0, c.x + Math.round(0.82 * c.w)), cx1 = Math.min(W, c.x + Math.round(1.02 * c.w));
+    var cy0 = Math.max(0, c.y - Math.round(0.02 * c.h)), cy1 = Math.min(H, c.y + Math.round(0.14 * c.h));
+    var ct = 0, cg = 0, peak = 0;
+    for (y = cy0; y < cy1; y++) for (x = cx0; x < cx1; x++) {
+      i = y * W + x; ct++;
+      if (isGlow(d[i * 4], d[i * 4 + 1], d[i * 4 + 2], thr)) cg++;
+      if (gray[i] > peak) peak = gray[i];
+    }
+    /* outer frame band straddling the detected card edge (detection can be a few px off), width relative to the card */
+    var t = Math.max(2, Math.round(0.06 * c.w)), ft = 0, fg = 0;
+    var fx0 = Math.max(0, c.x - t), fx1 = Math.min(W, c.x + c.w + t), fy0 = Math.max(0, c.y - t), fy1 = Math.min(H, c.y + c.h + t);
+    for (y = fy0; y < fy1; y++) for (x = fx0; x < fx1; x++) {
+      if (x >= c.x + t && x < c.x + c.w - t && y >= c.y + t && y < c.y + c.h - t) continue;
+      i = y * W + x; ft++;
+      if (isGlow(d[i * 4], d[i * 4 + 1], d[i * 4 + 2], thr)) fg++;
+    }
+    var corner = ct ? cg / ct : 0, frame = ft ? fg / ft : 0;
+    return { ok: corner >= 0.12 && frame >= 0.15 && peak >= thr, corner: corner, frame: frame, thr: thr };
+  }
+
+  /* Maxed score. A card is maxed when it shows EITHER the animated pink diamond wave (magenta presence AND
+     diagonal +/-45 degree lattice edges near it; plain purple hair and dark stripes both fail) OR the constant
+     glowing corner sparkle plus glowing frame. `mag` is the pink shimmer fraction (lower means a cleaner portrait). */
   function shimmerScore(img, gray, c) {
     var W = img.width, d = img.data, r = portraitRect(c), x, y, mag = 0, tot = 0, lat = 0, pos = 0, neg = 0, spark = 0;
     for (y = r.y + 1; y < r.y + r.h - 1; y++) for (x = r.x + 1; x < r.x + r.w - 1; x++) {
@@ -195,8 +233,10 @@
       if (gray[i] > 235) spark++;
     }
     var magFrac = tot ? mag / tot : 0, latDen = tot ? lat / tot : 0, bal = lat ? Math.min(pos, neg) / lat : 0;
-    var ok = magFrac >= 0.04 && latDen >= 0.05 && bal >= 0.25;
-    return { ok: ok, mag: magFrac, lattice: latDen, balance: bal, sparkles: spark, score: ok ? magFrac + latDen : 0 };
+    var wave = magFrac >= 0.04 && latDen >= 0.05 && bal >= 0.25;
+    var glow = glowScore(img, gray, c);
+    var ok = wave || glow.ok;
+    return { ok: ok, wave: wave, glow: glow.ok, glowInfo: glow, mag: magFrac, lattice: latDen, balance: bal, sparkles: spark, score: ok ? magFrac + latDen + (glow.ok ? glow.corner : 0) : 0 };
   }
 
   /* ---------- portrait matching: normalized gray + Sobel structure correlation ---------- */
@@ -260,7 +300,7 @@
     return res.slice(0, 3);
   }
 
-  /* scan one RGBA image: returns [{id, s, shimmer, rect}] for cards that show the maxed shimmer */
+  /* scan one RGBA image: returns [{id, s, shimmer, pink, g, masked, rect}] for cards that look maxed (wave or glow) */
   function scanImageData(img, templates, ids) {
     var grid = detectGrid(img), out = [];
     if (!grid) return out;
@@ -268,9 +308,42 @@
       var sh = shimmerScore(img, grid.gray, c);
       if (!sh.ok) return;
       var r = portraitRect(c), card = sampleGrid(img, r.x, r.y, r.w, r.h, true), top = rankMatches(card, templates, ids);
-      if (top.length) out.push({ id: top[0].id, s: top[0].s, alts: top, shimmer: sh.score, rect: r });
+      if (top.length) out.push({ id: top[0].id, s: top[0].s, alts: top, shimmer: sh.score, pink: sh.mag, g: card.g, masked: card.masked, rect: r });
     });
     return out;
+  }
+
+
+  /* ---------- cross-frame grouping (videos) ----------
+     The same hero card seen in several frames is grouped by portrait similarity. The group keeps the sighting with the
+     lowest pink shimmer (cleanest portrait), because the hero ID is taken from that sighting. */
+  var SAME = 0.85;
+  function sameCard(a, b) {
+    var use = new Uint8Array(N * N), i;
+    for (i = 0; i < use.length; i++) use[i] = a.masked[i] || b.masked[i] ? 0 : 1;
+    return corr(a.g, b.g, use) >= SAME;
+  }
+  function betterSighting(a, b) {
+    if (Math.abs(a.pink - b.pink) > 0.01) return a.pink < b.pink;
+    return a.s > b.s;
+  }
+  /* adds sighting f to clusters; returns true when f became the representative of its cluster */
+  function addSighting(clusters, f) {
+    for (var k = 0; k < clusters.length; k++) {
+      if (sameCard(clusters[k].rep, f)) {
+        clusters[k].n++;
+        if (betterSighting(f, clusters[k].rep)) { clusters[k].rep = f; return true; }
+        return false;
+      }
+    }
+    clusters.push({ rep: f, n: 1 });
+    return true;
+  }
+  /* one entry per hero id: the best representative across clusters */
+  function resolveClusters(clusters) {
+    var best = {};
+    clusters.forEach(function (c) { var r = c.rep; if (!best[r.id] || r.s > best[r.id].s) best[r.id] = r; });
+    return Object.keys(best).map(function (id) { return best[id]; }).sort(function (a, b) { return b.s - a.s; });
   }
 
   /* ================= browser glue ================= */
@@ -344,7 +417,7 @@
   function scanRosters(files, onProgress) {
     files = Array.prototype.slice.call(files);
     return loadTemplates().then(function (tp) {
-      var best = {}, k = 0;
+      var clusters = [], k = 0;
       function frame(cvs, sharpRef) {
         var ctx = cvs.getContext("2d", { willReadFrequently: true }), img = ctx.getImageData(0, 0, cvs.width, cvs.height);
         if (sharpRef) {
@@ -353,7 +426,7 @@
           if (sp > sharpRef.max) sharpRef.max = sp;
         }
         scanImageData(img, tp, MS.IDS).forEach(function (f) {
-          if (!best[f.id] || f.s > best[f.id].s) best[f.id] = { id: f.id, s: f.s, alts: f.alts, thumb: thumbOf(cvs, f.rect) };
+          if (addSighting(clusters, f)) f.thumb = thumbOf(cvs, f.rect);
         });
       }
       return files.reduce(function (p, file) {
@@ -362,7 +435,7 @@
           return eachFrame(file, 0.6, function (c) { frame(c, ref); }).then(function () { k++; if (onProgress) onProgress(k, files.length); });
         });
       }, Promise.resolve()).then(function () {
-        return Object.keys(best).map(function (id) { return best[id]; }).sort(function (a, b) { return b.s - a.s; });
+        return resolveClusters(clusters).map(function (r) { return { id: r.id, s: r.s, alts: r.alts, thumb: r.thumb }; });
       });
     });
   }
@@ -403,6 +476,6 @@
   }
 
   root.MSscan = { readFrames: readFrames, scanRosters: scanRosters, sampleTree: sampleTree, lattice: lattice };
-  root.MSscanCore = { detectGrid: detectGrid, shimmerScore: shimmerScore, sampleGrid: sampleGrid, makeTemplate: makeTemplate, matchScore: matchScore, scanImageData: scanImageData, N: N };
+  root.MSscanCore = { detectGrid: detectGrid, shimmerScore: shimmerScore, sampleGrid: sampleGrid, makeTemplate: makeTemplate, matchScore: matchScore, addSighting: addSighting, resolveClusters: resolveClusters, scanImageData: scanImageData, N: N };
   if (typeof module !== "undefined" && module.exports) module.exports = root.MSscanCore;
 })(typeof window !== "undefined" ? window : globalThis);
