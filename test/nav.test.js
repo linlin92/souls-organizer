@@ -32,10 +32,10 @@ test("render: ARIA, current page, button label, logo and brand link", () => {
   assert.match(h, /aria-expanded="false"/);
   assert.match(h, /<span class="sn-cur">Artifact Advisor<\/span>/);
   assert.match(h, /class="sn-brand" href="\.\.\/"/);
-  assert.match(h, /src="\.\.\/icons\/logo\.png"/);
+  assert.match(h, /src="\.\.\/logo\.png"/);
   assert.match(h, /Engraving &amp; EE/);
   assert.match(nav.render("hub", ""), /<span class="sn-cur">Menu<\/span>/);
-  assert.match(nav.render("hub", ""), /src="icons\/logo\.png"/);
+  assert.match(nav.render("hub", ""), /src="logo\.png"/);
 });
 
 test("every published page mounts the shared nav and has no old top bar", () => {

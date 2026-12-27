@@ -8,7 +8,7 @@
 .sn-brand img{flex:none;width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(227,185,91,.45))}
 .sn-brand span{font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,serif;font-weight:700;font-size:1rem;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sn-dd{position:relative;flex:none}
-.sn-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 .9rem;border:1px solid #5a4a2e;border-radius:999px;background:rgba(32,25,18,.85);color:#e3b95b;font:inherit;font-size:.92rem;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s}
+.sn-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 .9rem;border:1px solid #5a4a2e;border-radius:10px;background:rgba(32,25,18,.85);color:#e3b95b;font:inherit;font-size:.92rem;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s}
 .sn-btn:hover,.sn-btn[aria-expanded=true]{background:rgba(227,185,91,.14);border-color:#c99a3b}
 .sn-chev{flex:none;transition:transform .15s}
 .sn-btn[aria-expanded=true] .sn-chev{transform:rotate(180deg)}
@@ -28,7 +28,7 @@
   .sn-brand img{width:32px;height:32px}
   .sn-brand span{font-size:.92rem}
 }
-@media (max-width:389px){
+@media (max-width:420px){
   .sn-in{padding:0 .5rem;gap:.35rem}
   .sn-brand{gap:.4rem}
   .sn-brand img{width:28px;height:28px}

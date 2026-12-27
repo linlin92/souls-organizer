@@ -48,17 +48,13 @@
         (it.active ? ' aria-current="page"' : "") + ">" + (home ? HOUSE : "") + '<span class="sn-lbl">' + esc(it.label) + "</span>" + (it.active ? CHECK : "") + "</a></li>";
     }).join("");
     return '<header class="sn-bar" id="snBar"><div class="sn-in">' +
-      '<a class="sn-brand" href="' + esc(href(PAGES[0], base)) + '"><img src="' + esc(base + "icons/logo.png") + '" data-fallback="' + esc(base + "logo.png") + '" alt="" width="36" height="36"><span>SOULS ORGANIZER</span></a>' +
+      '<a class="sn-brand" href="' + esc(href(PAGES[0], base)) + '"><img src="' + esc(base + "logo.png") + '" alt="" width="36" height="36"><span>SOULS ORGANIZER</span></a>' +
       '<div class="sn-dd"><button type="button" class="sn-btn" id="snBtn" aria-haspopup="true" aria-expanded="false" aria-controls="snMenu"><span class="sn-cur">' + esc(btnLabel) + "</span>" + CHEVRON + "</button>" +
       '<ul class="sn-menu" id="snMenu" role="menu" aria-label="Pages" hidden>' + list + "</ul></div></div></header>";
   }
 
   function wire(bar) {
     var btn = bar.querySelector(".sn-btn"), menu = bar.querySelector(".sn-menu"), img = bar.querySelector(".sn-brand img");
-    if (img) img.addEventListener("error", function once() {
-      img.removeEventListener("error", once);
-      var f = img.getAttribute("data-fallback"); if (f) img.src = f;
-    });
     function open() { menu.hidden = false; btn.setAttribute("aria-expanded", "true"); }
     function close(focus) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); if (focus) btn.focus(); }
     btn.addEventListener("click", function () { menu.hidden ? open() : close(false); });
