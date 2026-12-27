@@ -29,6 +29,9 @@ jobs:
           cp tierlist/index.html public/tierlist/index.html
           cp -r tierlist/icons public/tierlist/
           cp mastery/index.html mastery/style.css mastery/roster.js mastery/share.js mastery/app.js public/mastery/
+          mkdir -p public/engraving
+          cp engraving/index.html engraving/style.css engraving/share.js engraving/app.js public/engraving/
+          cp -r engraving/icons public/engraving/
           cp gear-preset/index.html gear-preset/style.css public/gear-preset/
           cp icons/gear/*.png public/icons/gear/
           cp icons/race/*.png public/icons/race/
