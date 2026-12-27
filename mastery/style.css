@@ -126,7 +126,6 @@ button,select,input{font:inherit;color:inherit}
 .panel h3{margin:0 0 .6rem;font-size:1rem;color:var(--gold)}
 .side{display:flex;flex-direction:column;gap:1rem}
 .tree{position:relative;display:flex;flex-direction:column;gap:.55rem;padding:.9rem .6rem}
-.tree svg.path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
 .tier{position:relative;z-index:1;display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:.6rem}
 .dia{position:relative;width:54px;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto}
 .dia::before{content:"";position:absolute;inset:6px;transform:rotate(45deg);border:1px solid var(--gold2);background:radial-gradient(circle,#3a2c18,#1a140e 75%);border-radius:4px}
@@ -143,7 +142,6 @@ button,select,input{font:inherit;color:inherit}
 .node.c3{border-color:var(--ancient);box-shadow:0 0 10px rgba(95,154,104,.5)}
 .node.dim{opacity:.35;cursor:not-allowed}
 .node.ghost{opacity:.55;border-style:dashed}
-.node.pick{outline:3px solid #f3d98f;outline-offset:2px}
 .nodes.sel{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;min-height:56px;align-items:center}
 .selcell{position:relative;width:56px;flex:none}
 .nrm{position:absolute;left:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);background:#14100b;color:var(--ink);font-size:.8rem;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}

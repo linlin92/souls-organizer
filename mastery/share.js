@@ -63,15 +63,8 @@
     }
     return out;
   }
-  /* path: per row, 0 none or column plus 1, only where some branch has that node. */
-  function sanitizePath(p, nodes) {
-    var out = zeros(6);
-    for (var t = 0; t < 6; t++) {
-      var v = Array.isArray(p) ? int(p[t], 0, COLS[t]) : 0;
-      if (v > 0 && rowHas(nodes, t, v - 1)) out[t] = v;
-    }
-    return out;
-  }
+  /* path: legacy field from older saves and links. Ignored and always zero. */
+  function sanitizePath() { return zeros(6); }
   function rowHas(nodes, t, i) { return nodeAt(nodes, 0, t, i) + nodeAt(nodes, 1, t, i) + nodeAt(nodes, 2, t, i) > 0; }
   function sanitizeHero(h) {
     h = h && typeof h === "object" ? h : {};
@@ -149,7 +142,7 @@
     var ent = [];
     IDS.forEach(function (id, i) {
       var h = heroes[id];
-      if (h && mapped(h)) ent.push(i.toString(36) + "." + masks(h.nodes).join(".") + "." + digits(h.path));
+      if (h && mapped(h)) ent.push(i.toString(36) + "." + masks(h.nodes).join(".") + "." + digits(zeros(6)));
     });
     return "m3" + str + (ent.length ? "~" + ent.join(",") : "");
   }
@@ -182,7 +175,7 @@
   /* b2 single build: "b2" + idx36 + "." + lv + "." + masks + "." + path */
   function encodeBuild(id, h) {
     var m = masks(h.nodes);
-    return "b2" + INDEX[id].toString(36) + "." + h.lv + "." + (m.length ? m.join(".") + "." : "") + digits(h.path);
+    return "b2" + INDEX[id].toString(36) + "." + h.lv + "." + (m.length ? m.join(".") + "." : "") + digits(zeros(6));
   }
   function digitsToArr(s, n, max) {
     if (s.length !== n) return null;
@@ -389,7 +382,7 @@
       c.save(); rr(c, 40, 40, 120, 120, 14); c.clip(); c.fillStyle = "#120e0a"; c.fillRect(40, 40, 120, 120);
       if (im) c.drawImage(im, 0, 0, im.width, im.height, 40, 40, 120, 120);
       c.restore(); c.strokeStyle = "#c99a3b"; c.lineWidth = 3; rr(c, 40, 40, 120, 120, 14); c.stroke();
-      var y0 = 220, step = 120, pts = [];
+      var y0 = 220, step = 120;
       for (var t = 0; t < 6; t++) {
         var y = y0 + t * step;
         c.strokeStyle = "#c99a3b"; c.lineWidth = 2; c.fillStyle = "#1a140e";
@@ -398,31 +391,21 @@
         c.fillText("Lv " + (t + 1), 90, y - 2);
         c.fillStyle = "#f0e6d2"; c.font = "14px " + SANS; c.fillText(tierCount(h.nodes, t) + "/" + CAPS[t], 90, y + 16);
         c.textAlign = "left";
-        var n = COLS[t], cap = CAPS[t];
-        for (var i = 0; i < n; i++) {
-          var x = 190 + (i + 0.5) * (540 / n), r = n === 2 ? 28 : 30;
-          if (n === 2) x = 190 + (i + 1.5) * (540 / 4);
-          var on = [0, 1, 2].filter(function (b) { return nodeAt(h.nodes, b, t, i); });
+        var sel = [];
+        for (var i = 0; i < COLS[t]; i++) for (var b = 0; b < 3; b++) if (nodeAt(h.nodes, b, t, i)) sel.push({ b: b, i: i });
+        var r = 30, gap = 80, x0 = 190 + 270 - (sel.length - 1) * gap / 2;
+        sel.forEach(function (en, q) {
+          var x = x0 + q * gap, col = BCOL[BRANCHES[en.b]];
           c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
-          c.fillStyle = on.length ? "#2a1f12" : "#17110a"; c.fill();
-          c.lineWidth = on.length ? 4 : 2; c.strokeStyle = on.length ? BCOL[BRANCHES[on[0]]] : "#4d3f27";
-          if (!on.length) c.setLineDash([6, 6]);
-          c.stroke(); c.setLineDash([]);
-          on.forEach(function (b, q) {
-            var bx = x + 24 - q * 26;
-            c.fillStyle = BCOL[BRANCHES[b]]; c.beginPath(); c.arc(bx, y - 24, 11, 0, Math.PI * 2); c.fill();
-            c.fillStyle = "#fff"; c.font = "700 13px " + SANS; c.textAlign = "center";
-            c.fillText(BNAME[BRANCHES[b]].charAt(0), bx, y - 19); c.textAlign = "left";
-          });
-          if (h.path[t] === i + 1) pts.push([x, y]);
-        }
-      }
-      if (pts.length > 1) {
-        c.strokeStyle = "#f3d98f"; c.lineWidth = 5; c.shadowColor = "rgba(243,217,143,.8)"; c.shadowBlur = 12;
-        c.beginPath(); pts.forEach(function (p, k) { k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke(); c.shadowBlur = 0;
+          c.fillStyle = "#2a1f12"; c.fill(); c.lineWidth = 4; c.strokeStyle = col; c.stroke();
+          c.fillStyle = col; c.beginPath(); c.arc(x + 22, y - 22, 12, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#fff"; c.font = "700 13px " + SANS; c.textAlign = "center";
+          c.fillText(BNAME[BRANCHES[en.b]].charAt(0), x + 22, y - 17);
+          c.fillStyle = "#f0e6d2"; c.font = "13px " + SANS; c.fillText("Col " + (en.i + 1), x, y + 5); c.textAlign = "left";
+        });
       }
       c.fillStyle = "#a89a7c"; c.font = "15px " + SANS;
-      c.fillText("Gold line is the active path. B Beast, O Overlord, A Ancient. Unofficial fan-made tool.", 40, H - 26);
+      c.fillText("B Beast, O Overlord, A Ancient. Unofficial fan-made tool.", 40, H - 26);
       return canvasBlob(cv);
     });
   }

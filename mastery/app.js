@@ -254,10 +254,7 @@
   function nodeClick(id, t, i) {
     var tab = view.tab, k = MS.slotOf(t, i);
     if (ro()) return;
-    if (tab === "combined") {
-      edit(id, function (x) { if (MS.rowHas(x.nodes, t, i)) x.path[t] = x.path[t] === i + 1 ? 0 : i + 1; });
-      return;
-    }
+    if (tab === "combined") return;
     var bi = B.indexOf(tab), hero = getHero(id), on = branchNodeOn(hero, bi, t, i);
     if (!on && lockedBranch(hero, tab)) { toast("Max 2 branches active. Clear one branch to unlock " + BN[tab] + "."); return; }
     if (!on && MS.tierCount(hero.nodes, t) >= MS.CAPS[t]) { toast("Row " + (t + 1) + " is full (" + MS.CAPS[t] + "/" + MS.CAPS[t] + " shared by all branches). Clear a node in this row first."); return; }
@@ -305,31 +302,25 @@
 
     /* tree */
     var tree = h("div", { class: "panel tree", role: "group", "aria-label": "Mastery tree" });
-    var pathSvg = document.createElementNS(NS, "svg"); pathSvg.setAttribute("class", "path"); pathSvg.setAttribute("aria-hidden", "true");
-    tree.appendChild(pathSvg);
-    var pathEls = [];
     for (var t = 0; t < 6; t++) {
       (function (t) {
         var cnt = MS.tierCount(hero.nodes, t), max = MS.CAPS[t], cols = MS.COLS[t];
         var nodes;
         if (tab === "combined") {
           nodes = h("div", { class: "nodes sel" });
-          var entries = [], pathPlaced = false;
+          var entries = [];
           for (var ci = 0; ci < cols; ci++) for (var cb = 0; cb < 3; cb++) if (branchNodeOn(hero, cb, t, ci)) entries.push({ b: cb, i: ci });
           entries.forEach(function (en) {
-            var picked = hero.path[t] === en.i + 1, nm = MS.posName(t, en.i);
-            var btn = h("button", { type: "button", class: "node on c" + (en.b + 1) + (picked ? " pick" : "") + (readonly ? " ro" : ""),
-              "aria-label": nm + ", " + BN[B[en.b]] + (picked ? ", on active path" : "") + (readonly ? "" : ", tap to set path"),
-              onclick: function () { nodeClick(id, t, en.i); } }, [
+            var nm = MS.posName(t, en.i);
+            var btn = h("button", { type: "button", class: "node on c" + (en.b + 1) + " ro",
+              "aria-label": nm + ", " + BN[B[en.b]] + ", selected" }, [
               h("span", { text: "Col " + (en.i + 1) }),
               h("span", { class: "nbadge b" + (en.b + 1) }, [ICON[B[en.b]]()])
             ]);
-            if (picked && !pathPlaced) { pathEls.push(btn); pathPlaced = true; }
             var cell = h("div", { class: "selcell" }, [btn]);
             if (!readonly) cell.appendChild(h("button", { type: "button", class: "nrm", text: "\u00d7", "aria-label": "Remove " + nm + " from " + BN[B[en.b]], onclick: function () {
               edit(id, function (x) {
                 x.nodes[en.b * MS.PER + MS.slotOf(t, en.i)] = 0;
-                if (x.path[t] === en.i + 1 && !MS.rowHas(x.nodes, t, en.i)) x.path[t] = 0;
               });
             } }));
             nodes.appendChild(cell);
@@ -340,7 +331,7 @@
         nodes = h("div", { class: "nodes cols" + cols });
         for (var i = 0; i < cols; i++) {
           (function (i) {
-            var cls = "node", kids = [], picked = hero.path[t] === i + 1, name = MS.posName(t, i), desc;
+            var cls = "node", kids = [], name = MS.posName(t, i), desc;
             var lab = "Col " + (i + 1);
             var on = [0, 1, 2].filter(function (b) { return branchNodeOn(hero, b, t, i); });
             {
@@ -362,16 +353,6 @@
         ]));
       })(t);
     }
-    drawPath = function () {
-      clear(pathSvg);
-      if (pathEls.length < 2) return;
-      var base = tree.getBoundingClientRect(), pts = pathEls.map(function (e) { var r = e.getBoundingClientRect(); return (r.left + r.width / 2 - base.left) + "," + (r.top + r.height / 2 - base.top); });
-      var pl = document.createElementNS(NS, "polyline");
-      pl.setAttribute("points", pts.join(" ")); pl.setAttribute("fill", "none"); pl.setAttribute("stroke", "#f3d98f"); pl.setAttribute("stroke-width", "4");
-      pl.setAttribute("stroke-linecap", "round"); pl.setAttribute("stroke-linejoin", "round"); pl.setAttribute("opacity", ".9");
-      pathSvg.appendChild(pl);
-    };
-
     /* side */
     var side = h("div", { class: "side" });
     var ab = h("section", { class: "panel" }, [h("h3", { class: "cin", text: "Active Branches" })]);
@@ -387,31 +368,16 @@
     ab.appendChild(h("p", { class: "note", text: "Total " + MS.total(hero.nodes) + "/" + MS.TOTAL + " points. Max 2 branches." }));
     side.appendChild(ab);
 
-    var ps = h("section", { class: "panel" }, [h("h3", { class: "cin", text: "Active Path & Share" })]);
-    var pl = h("ul", { class: "plist" });
-    for (var q = 0; q < 6; q++) {
-      var pv = hero.path[q];
-      pl.appendChild(h("li", {}, [h("span", { text: "Row " + (q + 1) }), h("span", { text: pv ? MS.posName(q, pv - 1) + " (" + B.filter(function (b, bk) { return branchNodeOn(hero, bk, q, pv - 1); }).map(function (b) { return BN[b]; }).join(" + ") + ")" : "Not set" })]));
-    }
-    ps.appendChild(pl);
+    var ps = h("section", { class: "panel" }, [h("h3", { class: "cin", text: "Share" })]);
     var btns = h("div", { class: "btns" });
-    if (!readonly) {
-      btns.appendChild(h("button", { type: "button", class: "btn", text: "Auto Path", onclick: function () {
-        edit(id, function (x) { for (var t2 = 0; t2 < 6; t2++) { x.path[t2] = 0; for (var i2 = 0; i2 < MS.COLS[t2]; i2++) if (MS.rowHas(x.nodes, t2, i2)) { x.path[t2] = i2 + 1; break; } } });
-      } }));
-      btns.appendChild(h("button", { type: "button", class: "btn", text: "Clear Path", onclick: function () { edit(id, function (x) { x.path = [0, 0, 0, 0, 0, 0]; }); } }));
-    }
     btns.appendChild(h("button", { type: "button", class: "btn gold", text: "Share Build with Guild", onclick: function () { shareBuild(id); } }));
     btns.appendChild(h("button", { type: "button", class: "btn", text: "Download PNG Card", onclick: function () { downloadBuildPng(id); } }));
     ps.appendChild(btns);
-    if (!readonly) ps.appendChild(h("p", { class: "note", text: "Combined Tree: shows only your selected nodes by row. Tap a node to set it on the golden path (one per row), or tap its x to remove it. Branch tabs: tap a node to unlock or clear it. Each branch has its own board, and rows share the 2-3-2-3-2-1 point caps across branches." }));
+    if (!readonly) ps.appendChild(h("p", { class: "note", text: "Combined Tree: shows only your selected nodes by row. Tap the x on a node to remove it. Branch tabs: tap a node to unlock or clear it. Each branch has its own board, and rows share the 2-3-2-3-2-1 point caps across branches." }));
     side.appendChild(ps);
 
     root.appendChild(h("div", { class: "split" }, [tree, side]));
-    requestAnimationFrame(drawPath);
   }
-  var drawPath = function () {};
-  window.addEventListener("resize", function () { if (view.mode === "mapper") drawPath(); });
 
   /* ---------- share ---------- */
   function base() { return location.href.split("#")[0]; }

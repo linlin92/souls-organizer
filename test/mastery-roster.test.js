@@ -45,7 +45,7 @@ test("tier list has the same 78 heroes, mastery page is cache-busted", () => {
   assert.deepEqual([...new Set(ids)].sort(), [...MS.IDS].sort());
   const idx = fs.readFileSync(path.join(root, "mastery/index.html"), "utf8");
   assert.ok(idx.includes('roster.js?v=1"'));
-  for (const f of ["share.js?v=6", "app.js?v=10", "style.css?v=9"]) assert.ok(idx.includes(f), f);
+  for (const f of ["share.js?v=7", "app.js?v=11", "style.css?v=10"]) assert.ok(idx.includes(f), f);
   for (const id of ["tades", "ulgor"]) assert.ok(fs.existsSync(path.join(root, "tierlist/icons", id + ".webp")));
 });
 
@@ -102,7 +102,7 @@ test("same position can be active in two branches; row caps and max 2 branches a
   assert.deepEqual([0, 1, 2, 3, 4, 5].map((t) => MS.tierCount(h.nodes, t)), [2, 3, 2, 3, 2, 1]);
   assert.equal(MS.nodeAt(h.nodes, 1, 0, 1), 1);
   assert.equal(MS.nodeAt(h.nodes, 2, 0, 1), 1);
-  assert.deepEqual(h.path, [2, 4, 0, 0, 0, 0]);
+  assert.deepEqual(h.path, [0, 0, 0, 0, 0, 0]); // legacy path ignored
   // over-cap rows are trimmed
   const over = MS.sanitizeHero({ nodes: board({ beast: [at(5, 0), at(5, 1)], overlord: [at(5, 2)], }) });
   assert.equal(MS.tierCount(over.nodes, 5), 1);
@@ -112,8 +112,7 @@ test("same position can be active in two branches; row caps and max 2 branches a
   // third branch dropped
   const three = MS.sanitizeHero({ nodes: board({ beast: [0, 2], overlord: [3, 4], ancient: [6] }) });
   assert.deepEqual(MS.activeBranches(three.nodes), ["beast", "overlord"]);
-  // path must point at an unlocked node
-  assert.deepEqual(MS.sanitizeHero({ nodes: board({ beast: [at(1, 2)] }), path: [1, 3, 0, 0, 0, 0] }).path, [0, 3, 0, 0, 0, 0]);
+  assert.deepEqual(MS.sanitizeHero({ nodes: board({ beast: [at(1, 2)] }), path: [1, 3, 0, 0, 0, 0] }).path, [0, 0, 0, 0, 0, 0]);
 });
 
 test("old 13 slot nodes migrate without losing levels or mappings", () => {
@@ -125,7 +124,7 @@ test("old 13 slot nodes migrate without losing levels or mappings", () => {
   assert.equal(MS.nodeAt(h.nodes, 1, 0, 1), 1); // overlord row 1 col 2
   assert.equal(MS.nodeAt(h.nodes, 0, 1, 1), 1); // beast row 2 col 2
   assert.equal(MS.nodeAt(h.nodes, 1, 5, 0), 1); // overlord row 6
-  assert.equal(h.path[0], 1);
+  assert.equal(h.path[0], 0);
   const st = MS.sanitizeState({ heroes: { idina: { lv: 4, nodes: legacy, path: [0, 0, 0, 0, 0, 0] }, vescura: { lv: 2 } }, goals: ["idina"] });
   assert.equal(st.idina.lv, 4);
   assert.equal(st.vescura.lv, 2);
@@ -144,14 +143,14 @@ test("m3 keeps branch mappings, compact and lossless", () => {
   assert.deepEqual(d.heroes, MS.sanitizeState({ heroes }));
   assert.equal(d.heroes.idina.lv, 4);
   assert.deepEqual(d.heroes.idina.nodes, nodes);
-  assert.deepEqual(d.heroes.idina.path, path);
+  assert.deepEqual(d.heroes.idina.path, [0, 0, 0, 0, 0, 0]);
   assert.match(enc, /^m3[A-Za-z0-9_-]*~[0-9a-z]{1,2}\.o[0-9a-z]{1,5}\.a[0-9a-z]{1,5}\.\d{6},/);
   assert.ok(enc.length < 80, enc);
   const b = MS.encodeBuild("idina", heroes.idina);
-  assert.match(b, /^b20\.4\.o[0-9a-z]+\.a[0-9a-z]+\.240000$/);
+  assert.match(b, /^b20\.4\.o[0-9a-z]+\.a[0-9a-z]+\.000000$/);
   const bd = MS.decodeShare("#" + b);
   assert.equal(bd.id, "idina");
-  assert.deepEqual(bd.hero, heroes.idina);
+  assert.deepEqual(bd.hero, MS.sanitizeHero(heroes.idina));
   assert.deepEqual(MS.decodeShare("#" + MS.encodeBuild("idina", { lv: 1, nodes: new Array(66).fill(0), path: new Array(6).fill(0) })).hero.lv, 1);
 });
 
@@ -161,7 +160,7 @@ test("m3 roster-only links are unchanged and old m3 mapped entries decode", () =
   assert.equal(d.heroes.idina.lv, 6);
   assert.equal(MS.nodeAt(d.heroes.idina.nodes, 0, 0, 0), 1);
   assert.equal(MS.nodeAt(d.heroes.idina.nodes, 1, 0, 1), 1);
-  assert.equal(d.heroes.idina.path[0], 1);
+  assert.equal(d.heroes.idina.path[0], 0);
   assert.equal(MS.decodeShare("#m3A~o0.100000"), null);
   assert.equal(MS.decodeShare("#m3A~0.o1.a1.b1.100000"), null);
   assert.equal(MS.decodeShare("#m3A~0.o" + "z".repeat(5) + ".000000"), null, "mask above 22 bits");
@@ -184,7 +183,7 @@ test("legacy r1/r2/b1 links still decode identically", () => {
   assert.equal(r2.heroes.idina.lv, 6);
   assert.equal(MS.nodeAt(r2.heroes.idina.nodes, 1, 0, 0), 1);
   assert.equal(MS.nodeAt(r2.heroes.idina.nodes, 0, 0, 1), 1);
-  assert.equal(r2.heroes.idina.path[0], 1);
+  assert.equal(r2.heroes.idina.path[0], 0);
   assert.equal(MS.decodeShare("#r2").type, "roster");
   const b = MS.decodeShare("#b10.2.1000000000000.100000");
   assert.equal(b.id, "idina");
@@ -194,4 +193,12 @@ test("legacy r1/r2/b1 links still decode identically", () => {
   assert.equal(r1.heroes.idina.lv, 6);
   assert.equal(MS.nodeAt(r1.heroes.idina.nodes, 2, 0, 0), 1);
   assert.equal(MS.decodeShare("#b10.2.10000.100000"), null);
+});
+
+test("active path UI and export text are removed", () => {
+  for (const f of ["app.js", "share.js"]) {
+    const src = fs.readFileSync(path.join(root, "mastery", f), "utf8");
+    assert.ok(!/golden|Gold line|active path|Auto Path|Clear Path/i.test(src), f);
+  }
+  assert.ok(fs.readFileSync(path.join(root, "mastery/share.js"), "utf8").includes("B Beast, O Overlord, A Ancient. Unofficial fan-made tool."));
 });
