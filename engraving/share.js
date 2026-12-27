@@ -14,7 +14,7 @@
   var ENG_TIERS = [0, 10, 20, 30, 40];
   var EE_LEVELS = [null, 0, 1, 2, 3];
   /* Race icon fit inside each frame hex cavity: center x, center y, width, as fractions of the frame image. Mirrored in style.css. */
-  var FRAME_FIT = { 0: [0.485, 0.38, 0.44], 10: [0.45, 0.36, 0.44], 20: [0.525, 0.40, 0.44], 30: [0.515, 0.41, 0.42], 40: [0.485, 0.385, 0.40] };
+  var FRAME_FIT = { 0: [0.48, 0.38, 0.68], 10: [0.45, 0.36, 0.66], 20: [0.46, 0.37, 0.66], 30: [0.42, 0.37, 0.60], 40: [0.42, 0.365, 0.58] };
   var EE_LABEL = ["None", "EE0", "EE1", "EE2", "EE3"];
   /* Costs per step. */
   var ENG_STEPS = [
@@ -175,8 +175,16 @@
     var fw = cell * 0.4;
     if (imgs.frame) {
       var fh = fw * imgs.frame.height / imgs.frame.width;
+      if (imgs.race) {
+        var ft = FRAME_FIT[hero.eng] || FRAME_FIT[0], rs = fw * ft[2], rx = x + 2 + fw * ft[0] - rs / 2, ry = y + 2 + fh * ft[1] - rs / 2;
+        c.save(); c.beginPath();
+        c.moveTo(rx + rs * 0.5, ry); c.lineTo(rx + rs, ry + rs * 0.25); c.lineTo(rx + rs, ry + rs * 0.75);
+        c.lineTo(rx + rs * 0.5, ry + rs); c.lineTo(rx, ry + rs * 0.75); c.lineTo(rx, ry + rs * 0.25); c.closePath(); c.clip();
+        c.fillStyle = "#191b22"; c.fillRect(rx, ry, rs, rs);
+        c.drawImage(imgs.race, rx, ry, rs, rs);
+        c.restore();
+      }
       c.drawImage(imgs.frame, x + 2, y + 2, fw, fh);
-      if (imgs.race) { var ft = FRAME_FIT[hero.eng] || FRAME_FIT[0], rs = fw * ft[2]; c.drawImage(imgs.race, x + 2 + fw * ft[0] - rs / 2, y + 2 + fh * ft[1] - rs / 2, rs, rs); }
     }
     if (hero.ee !== null) drawCrest(c, x + cell / 2, y + 2, cell * 0.36, hero.ee + 1);
     if (hero.eng > 0) {
