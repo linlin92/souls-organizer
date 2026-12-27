@@ -12,57 +12,80 @@
   });
   /* Legacy r1 links were made when the roster had exactly 76 heroes; the heroes added later are unset. */
   var R1_LEN = 76;
-  var TIERS = [2, 3, 2, 3, 2, 1];
-  var OFFSET = [0, 2, 5, 7, 10, 12];
-  var SLOTS = 13;
+  /* Skill Board: every branch has its own 22 node board (rows of 2-4-4-4-4-4). Row caps are shared by all branches: 2-3-2-3-2-1 = 13 points. */
+  var CAPS = [2, 3, 2, 3, 2, 1];
+  var COLS = [2, 4, 4, 4, 4, 4];
+  var OFFSET = [0, 2, 6, 10, 14, 18];
+  var PER = 22;
   var BRANCHES = ["beast", "overlord", "ancient"];
+  var SLOTS = PER * BRANCHES.length;
+  var TOTAL = 13;
   var BNAME = { beast: "Beast", overlord: "Overlord", ancient: "Ancient" };
   var BCOL = { beast: "#b4524a", overlord: "#4f7fb3", ancient: "#5f9a68" };
+  var LEGACY_SLOTS = 13, LEGACY_OFFSET = [0, 2, 5, 7, 10, 12], LEGACY_ROW = [2, 3, 2, 3, 2, 1];
 
+  /* nodes: flat array of 66 flags, branch b (0 based) owns nodes[b * 22 ... b * 22 + 21]; within a branch: row offset + column. */
   function slotOf(t, i) { return OFFSET[t] + i; }
-  function tierOf(s) { for (var t = 5; t >= 0; t--) if (s >= OFFSET[t]) return t; return 0; }
-  function posName(t, i) {
-    var n = TIERS[t];
-    var names = n === 1 ? ["Center"] : n === 2 ? ["Left", "Right"] : ["Left", "Center", "Right"];
-    return "Tier " + (t + 1) + " " + names[i];
-  }
-  function slotName(s) { var t = tierOf(s); return posName(t, s - OFFSET[t]); }
+  function rowOf(k) { for (var t = 5; t >= 0; t--) if (k >= OFFSET[t]) return t; return 0; }
+  function posName(t, i) { return "Row " + (t + 1) + " Col " + (i + 1); }
+  function slotName(k) { var t = rowOf(k); return posName(t, k - OFFSET[t]); }
+  function nodeAt(nodes, b, t, i) { return nodes[b * PER + OFFSET[t] + i] ? 1 : 0; }
 
   function blankHero() { return { lv: 0, nodes: zeros(SLOTS), path: zeros(6) }; }
   function zeros(n) { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; }
   function int(v, lo, hi) { v = Math.floor(Number(v)); if (!isFinite(v) || v < lo) return lo; return v > hi ? hi : v; }
 
-  /* nodes: 13 values, 0 none, 1 beast, 2 overlord, 3 ancient. At most 2 branches. */
-  function sanitizeNodes(a) {
-    var out = zeros(SLOTS), cnt = [0, 0, 0, 0], i;
-    for (i = 0; i < SLOTS; i++) { var v = Array.isArray(a) ? int(a[i], 0, 3) : 0; out[i] = v; cnt[v]++; }
-    var used = [1, 2, 3].filter(function (b) { return cnt[b] > 0; });
-    if (used.length > 2) {
-      used.sort(function (x, y) { return cnt[y] - cnt[x] || x - y; });
-      var drop = used[2];
-      for (i = 0; i < SLOTS; i++) if (out[i] === drop) out[i] = 0;
+  /* Older data: 13 values (0 none, 1 beast, 2 overlord, 3 ancient), one branch per position. Moves every point to the same row and column of its branch board. */
+  function migrateNodes(a) {
+    var out = zeros(SLOTS);
+    for (var t = 0; t < 6; t++) for (var i = 0; i < LEGACY_ROW[t]; i++) {
+      var v = int(a[LEGACY_OFFSET[t] + i], 0, 3);
+      if (v > 0) out[(v - 1) * PER + OFFSET[t] + i] = 1;
     }
     return out;
   }
-  /* path: per tier, 0 none or slot index within the tier plus 1, only on an unlocked node. */
+  /* At most 2 branches (the smallest one is dropped), then every row is limited to its shared cap. */
+  function sanitizeNodes(a) {
+    var out = zeros(SLOTS), cnt = [0, 0, 0], i, b, t;
+    if (Array.isArray(a) && a.length === LEGACY_SLOTS) a = migrateNodes(a);
+    for (i = 0; i < SLOTS; i++) { var v = Array.isArray(a) && a[i] ? 1 : 0; out[i] = v; if (v) cnt[Math.floor(i / PER)]++; }
+    var used = [0, 1, 2].filter(function (x) { return cnt[x] > 0; });
+    if (used.length > 2) {
+      used.sort(function (x, y) { return cnt[y] - cnt[x] || x - y; });
+      for (i = 0; i < PER; i++) out[used[2] * PER + i] = 0;
+    }
+    for (t = 0; t < 6; t++) {
+      var n = 0;
+      for (b = 0; b < 3; b++) for (i = 0; i < COLS[t]; i++) {
+        var k = b * PER + OFFSET[t] + i;
+        if (out[k]) { if (n >= CAPS[t]) out[k] = 0; else n++; }
+      }
+    }
+    return out;
+  }
+  /* path: per row, 0 none or column plus 1, only where some branch has that node. */
   function sanitizePath(p, nodes) {
     var out = zeros(6);
     for (var t = 0; t < 6; t++) {
-      var v = Array.isArray(p) ? int(p[t], 0, TIERS[t]) : 0;
-      if (v > 0 && nodes[slotOf(t, v - 1)] > 0) out[t] = v;
+      var v = Array.isArray(p) ? int(p[t], 0, COLS[t]) : 0;
+      if (v > 0 && rowHas(nodes, t, v - 1)) out[t] = v;
     }
     return out;
   }
+  function rowHas(nodes, t, i) { return nodeAt(nodes, 0, t, i) + nodeAt(nodes, 1, t, i) + nodeAt(nodes, 2, t, i) > 0; }
   function sanitizeHero(h) {
     h = h && typeof h === "object" ? h : {};
     var nodes = sanitizeNodes(h.nodes);
     return { lv: int(h.lv, 0, 6), nodes: nodes, path: sanitizePath(h.path, nodes) };
   }
   function activeBranches(nodes) {
-    return [1, 2, 3].filter(function (b) { return nodes.indexOf(b) >= 0; }).map(function (b) { return BRANCHES[b - 1]; });
+    return BRANCHES.filter(function (_, b) { return countBranch(nodes, b + 1) > 0; });
   }
-  function countBranch(nodes, b) { var n = 0; for (var i = 0; i < nodes.length; i++) if (nodes[i] === b) n++; return n; }
-  function tierCount(nodes, t) { var n = 0; for (var i = 0; i < TIERS[t]; i++) if (nodes[slotOf(t, i)] > 0) n++; return n; }
+  /* b is 1 based (1 beast, 2 overlord, 3 ancient) */
+  function countBranch(nodes, b) { var n = 0; for (var i = 0; i < PER; i++) if (nodes[(b - 1) * PER + i]) n++; return n; }
+  /* points used in a row, shared by all branches */
+  function tierCount(nodes, t) { var n = 0; for (var b = 0; b < 3; b++) for (var i = 0; i < COLS[t]; i++) n += nodeAt(nodes, b, t, i); return n; }
+  function total(nodes) { var n = 0; for (var i = 0; i < SLOTS; i++) if (nodes[i]) n++; return n; }
   function mapped(h) { return h.nodes.some(function (v) { return v > 0; }); }
 
   function sanitizeState(raw) {
@@ -79,21 +102,45 @@
 
   /* ---------- hash codec ---------- */
   function digits(a) { return a.join(""); }
-  /* r2 sparse: "r2" + comma list of "idx36.lv" or "idx36.lv.nodes.path", only heroes with lv > 0 or a mapped tree. */
-  function encodeRoster(heroes) {
-    var ent = [];
-    IDS.forEach(function (id, i) {
-      var h = heroes[id];
-      if (!h || !(h.lv > 0 || mapped(h))) return;
-      var e = i.toString(36) + "." + h.lv;
-      if (mapped(h)) e += "." + digits(h.nodes) + "." + digits(h.path);
-      ent.push(e);
-    });
-    return "r2" + ent.join(",");
-  }
+  /* Legacy r1, r2 and b1 links are decode-only: their 13 value node lists are migrated onto the branch boards. */
   /* m3 compact: "m3" + base64url chars, each char holds two heroes (3 bits each, low bits = even index), trailing "A" (zero) chars trimmed.
-     Mapped trees follow after "~" as comma list of "idx36.nodes.path" (levels stay in the packed part). */
+     Mapped boards follow after "~" as comma list of "idx36.<b><mask36>[.<b><mask36>].path": one 22 bit mask per active branch
+     (b is o, b or a; bit k is board node k), path is 6 digits. Older 13 digit entries "idx36.nodes.path" still decode (levels stay in the packed part). */
   var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  var BKEY = "boa";
+  function masks(nodes) {
+    var out = [];
+    for (var b = 0; b < 3; b++) {
+      var m = 0;
+      for (var i = 0; i < PER; i++) if (nodes[b * PER + i]) m += Math.pow(2, i);
+      if (m) out.push(BKEY.charAt(b) + m.toString(36));
+    }
+    return out;
+  }
+  /* returns a flat 66 node array, or null when invalid */
+  function parseMasks(list) {
+    var nodes = zeros(SLOTS), seen = {};
+    if (!list.length || list.length > 2) return null;
+    for (var q = 0; q < list.length; q++) {
+      var m = /^([boa])([0-9a-z]{1,5})$/.exec(list[q]);
+      if (!m || seen[m[1]]) return null;
+      seen[m[1]] = 1;
+      var v = parseInt(m[2], 36), b = BKEY.indexOf(m[1]);
+      if (!(v > 0 && v < Math.pow(2, PER))) return null;
+      for (var i = 0; i < PER; i++) if (Math.floor(v / Math.pow(2, i)) % 2) nodes[b * PER + i] = 1;
+    }
+    return nodes;
+  }
+  function parseEntry(f) {
+    if (f.length < 3 || f.length > 4 || !/^[0-9a-z]{1,2}$/.test(f[0])) return null;
+    var pt = digitsToArr(f[f.length - 1], 6, 4), nd;
+    if (!pt) return null;
+    if (f.length === 3 && /^[0-3]{13}$/.test(f[1])) nd = digitsToArr(f[1], LEGACY_SLOTS, 3);
+    else nd = parseMasks(f.slice(1, -1));
+    var idx = parseInt(f[0], 36);
+    if (!nd || !(idx >= 0 && idx < IDS.length)) return null;
+    return { idx: idx, nodes: nd, path: pt };
+  }
   function encodeCompact(heroes) {
     var lv = IDS.map(function (id) { var h = heroes[id]; return h ? int(h.lv, 0, 6) : 0; });
     var str = "", k;
@@ -102,7 +149,7 @@
     var ent = [];
     IDS.forEach(function (id, i) {
       var h = heroes[id];
-      if (h && mapped(h)) ent.push(i.toString(36) + "." + digits(h.nodes) + "." + digits(h.path));
+      if (h && mapped(h)) ent.push(i.toString(36) + "." + masks(h.nodes).join(".") + "." + digits(h.path));
     });
     return "m3" + str + (ent.length ? "~" + ent.join(",") : "");
   }
@@ -123,19 +170,19 @@
       var ents = sp[1].split(",");
       if (!sp[1] || ents.length > IDS.length) return null;
       for (k = 0; k < ents.length; k++) {
-        var f = ents[k].split(".");
-        if (f.length !== 3 || !/^[0-9a-z]{1,2}$/.test(f[0])) return null;
-        var idx = parseInt(f[0], 36), nd = digitsToArr(f[1], SLOTS, 3), pt = digitsToArr(f[2], 6, 3);
-        if (!(idx >= 0 && idx < IDS.length) || !nd || !pt) return null;
-        var base = heroes[IDS[idx]] || { lv: 0 };
-        var hh = sanitizeHero({ lv: base.lv, nodes: nd, path: pt });
-        if (hh.lv > 0 || mapped(hh)) heroes[IDS[idx]] = hh;
+        var en = parseEntry(ents[k].split("."));
+        if (!en) return null;
+        var base = heroes[IDS[en.idx]] || { lv: 0 };
+        var hh = sanitizeHero({ lv: base.lv, nodes: en.nodes, path: en.path });
+        if (hh.lv > 0 || mapped(hh)) heroes[IDS[en.idx]] = hh;
       }
     }
     return { type: "roster", heroes: heroes };
   }
+  /* b2 single build: "b2" + idx36 + "." + lv + "." + masks + "." + path */
   function encodeBuild(id, h) {
-    return "b1" + INDEX[id].toString(36) + "." + h.lv + "." + digits(h.nodes) + "." + digits(h.path);
+    var m = masks(h.nodes);
+    return "b2" + INDEX[id].toString(36) + "." + h.lv + "." + (m.length ? m.join(".") + "." : "") + digits(h.path);
   }
   function digitsToArr(s, n, max) {
     if (s.length !== n) return null;
@@ -158,8 +205,8 @@
           if ((p.length !== 2 && p.length !== 4) || !/^[0-9a-z]{1,2}$/.test(p[0]) || !/^[0-6]$/.test(p[1])) return null;
           var ix = parseInt(p[0], 36);
           if (!(ix >= 0 && ix < IDS.length) || Object.prototype.hasOwnProperty.call(r2, IDS[ix])) return null;
-          var nd = zeros(SLOTS), pt = zeros(6);
-          if (p.length === 4) { nd = digitsToArr(p[2], SLOTS, 3); pt = digitsToArr(p[3], 6, 3); if (!nd || !pt) return null; }
+          var nd = zeros(LEGACY_SLOTS), pt = zeros(6);
+          if (p.length === 4) { nd = digitsToArr(p[2], LEGACY_SLOTS, 3); pt = digitsToArr(p[3], 6, 3); if (!nd || !pt) return null; }
           var rh = sanitizeHero({ lv: +p[1], nodes: nd, path: pt });
           if (rh.lv > 0 || mapped(rh)) r2[IDS[ix]] = rh;
         }
@@ -180,7 +227,7 @@
             var f = ents[k].split(".");
             if (f.length !== 3 || !/^[0-9a-z]{1,2}$/.test(f[0])) return null;
             var idx = parseInt(f[0], 36);
-            var nodes = digitsToArr(f[1], SLOTS, 3), path = digitsToArr(f[2], 6, 3);
+            var nodes = digitsToArr(f[1], LEGACY_SLOTS, 3), path = digitsToArr(f[2], 6, 3);
             if (!(idx >= 0 && idx < IDS.length) || !nodes || !path) return null;
             var id = IDS[idx];
             var base = heroes[id] || { lv: 0 };
@@ -190,11 +237,19 @@
         }
         return { type: "roster", heroes: heroes };
       }
+      if (s.indexOf("b2") === 0) {
+        var w = s.slice(2).split(".");
+        if (w.length < 3 || w.length > 5 || !/^[0-9a-z]{1,2}$/.test(w[0]) || !/^[0-6]$/.test(w[1])) return null;
+        var i3 = parseInt(w[0], 36), p3 = digitsToArr(w[w.length - 1], 6, 4);
+        var mk = w.slice(2, -1), n3 = mk.length ? parseMasks(mk) : zeros(SLOTS);
+        if (!(i3 >= 0 && i3 < IDS.length) || !n3 || !p3) return null;
+        return { type: "build", id: IDS[i3], hero: sanitizeHero({ lv: +w[1], nodes: n3, path: p3 }) };
+      }
       if (s.indexOf("b1") === 0) {
         var g = s.slice(2).split(".");
         if (g.length !== 4 || !/^[0-9a-z]{1,2}$/.test(g[0]) || !/^[0-6]$/.test(g[1])) return null;
         var i2 = parseInt(g[0], 36);
-        var n2 = digitsToArr(g[2], SLOTS, 3), p2 = digitsToArr(g[3], 6, 3);
+        var n2 = digitsToArr(g[2], LEGACY_SLOTS, 3), p2 = digitsToArr(g[3], 6, 3);
         if (!(i2 >= 0 && i2 < IDS.length) || !n2 || !p2) return null;
         return { type: "build", id: IDS[i2], hero: sanitizeHero({ lv: +g[1], nodes: n2, path: p2 }) };
       }
@@ -341,21 +396,24 @@
         c.save(); c.translate(90, y); c.rotate(Math.PI / 4); c.fillRect(-24, -24, 48, 48); c.strokeRect(-24, -24, 48, 48); c.restore();
         c.fillStyle = "#e3b95b"; c.font = "700 15px " + FONT; c.textAlign = "center";
         c.fillText("Lv " + (t + 1), 90, y - 2);
-        c.fillStyle = "#f0e6d2"; c.font = "14px " + SANS; c.fillText(tierCount(h.nodes, t) + "/" + TIERS[t], 90, y + 16);
+        c.fillStyle = "#f0e6d2"; c.font = "14px " + SANS; c.fillText(tierCount(h.nodes, t) + "/" + CAPS[t], 90, y + 16);
         c.textAlign = "left";
-        var n = TIERS[t];
+        var n = COLS[t], cap = CAPS[t];
         for (var i = 0; i < n; i++) {
-          var x = 190 + (i + 0.5) * (540 / n), v = h.nodes[slotOf(t, i)];
-          c.beginPath(); c.arc(x, y, 34, 0, Math.PI * 2);
-          c.fillStyle = v ? "#2a1f12" : "#17110a"; c.fill();
-          c.lineWidth = v ? 4 : 2; c.strokeStyle = v ? BCOL[BRANCHES[v - 1]] : "#4d3f27";
-          if (!v) c.setLineDash([6, 6]);
+          var x = 190 + (i + 0.5) * (540 / n), r = n === 2 ? 28 : 30;
+          if (n === 2) x = 190 + (i + 1.5) * (540 / 4);
+          var on = [0, 1, 2].filter(function (b) { return nodeAt(h.nodes, b, t, i); });
+          c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+          c.fillStyle = on.length ? "#2a1f12" : "#17110a"; c.fill();
+          c.lineWidth = on.length ? 4 : 2; c.strokeStyle = on.length ? BCOL[BRANCHES[on[0]]] : "#4d3f27";
+          if (!on.length) c.setLineDash([6, 6]);
           c.stroke(); c.setLineDash([]);
-          if (v) {
-            c.fillStyle = BCOL[BRANCHES[v - 1]]; c.beginPath(); c.arc(x + 26, y - 26, 11, 0, Math.PI * 2); c.fill();
+          on.forEach(function (b, q) {
+            var bx = x + 24 - q * 26;
+            c.fillStyle = BCOL[BRANCHES[b]]; c.beginPath(); c.arc(bx, y - 24, 11, 0, Math.PI * 2); c.fill();
             c.fillStyle = "#fff"; c.font = "700 13px " + SANS; c.textAlign = "center";
-            c.fillText(BNAME[BRANCHES[v - 1]].charAt(0), x + 26, y - 21); c.textAlign = "left";
-          }
+            c.fillText(BNAME[BRANCHES[b]].charAt(0), bx, y - 19); c.textAlign = "left";
+          });
           if (h.path[t] === i + 1) pts.push([x, y]);
         }
       }
@@ -370,10 +428,10 @@
   }
 
   root.MS = {
-    IDS: IDS, ORDER: ORDER, HEROES: HEROES, INDEX: INDEX, TIERS: TIERS, OFFSET: OFFSET, SLOTS: SLOTS, BRANCHES: BRANCHES, BNAME: BNAME, BCOL: BCOL,
-    slotOf: slotOf, tierOf: tierOf, posName: posName, slotName: slotName, blankHero: blankHero,
+    IDS: IDS, ORDER: ORDER, HEROES: HEROES, INDEX: INDEX, CAPS: CAPS, COLS: COLS, PER: PER, OFFSET: OFFSET, SLOTS: SLOTS, TOTAL: TOTAL, BRANCHES: BRANCHES, BNAME: BNAME, BCOL: BCOL,
+    slotOf: slotOf, rowOf: rowOf, nodeAt: nodeAt, rowHas: rowHas, total: total, posName: posName, slotName: slotName, blankHero: blankHero,
     sanitizeNodes: sanitizeNodes, sanitizePath: sanitizePath, sanitizeHero: sanitizeHero, sanitizeState: sanitizeState,
     activeBranches: activeBranches, countBranch: countBranch, tierCount: tierCount, mapped: mapped, stats: stats,
-    encodeRoster: encodeRoster, encodeCompact: encodeCompact, encodeBuild: encodeBuild, decodeShare: decodeShare, rosterCard: rosterCard, treeCard: treeCard
+    encodeCompact: encodeCompact, encodeBuild: encodeBuild, decodeShare: decodeShare, rosterCard: rosterCard, treeCard: treeCard
   };
 })(typeof window !== "undefined" ? window : globalThis);

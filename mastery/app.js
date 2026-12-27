@@ -249,18 +249,19 @@
     return act.length >= 2 && act.indexOf(b) < 0;
   }
 
+  function branchNodeOn(hero, b, t, i) { return MS.nodeAt(hero.nodes, b, t, i) === 1; }
+
   function nodeClick(id, t, i) {
-    var tab = view.tab, slot = MS.slotOf(t, i);
+    var tab = view.tab, k = MS.slotOf(t, i);
     if (ro()) return;
     if (tab === "combined") {
-      edit(id, function (x) { if (x.nodes[slot] > 0) x.path[t] = x.path[t] === i + 1 ? 0 : i + 1; });
+      edit(id, function (x) { if (MS.rowHas(x.nodes, t, i)) x.path[t] = x.path[t] === i + 1 ? 0 : i + 1; });
       return;
     }
-    var bi = B.indexOf(tab) + 1;
-    var hero = getHero(id), cur = hero.nodes[slot];
-    if (cur && cur !== bi) { toast(MS.slotName(slot) + " is used by " + BN[B[cur - 1]] + "."); return; }
-    if (!cur && lockedBranch(hero, tab)) { toast("Max 2 branches active. Clear one branch to unlock " + BN[tab] + "."); return; }
-    edit(id, function (x) { x.nodes[slot] = cur ? 0 : bi; });
+    var bi = B.indexOf(tab), hero = getHero(id), on = branchNodeOn(hero, bi, t, i);
+    if (!on && lockedBranch(hero, tab)) { toast("Max 2 branches active. Clear one branch to unlock " + BN[tab] + "."); return; }
+    if (!on && MS.tierCount(hero.nodes, t) >= MS.CAPS[t]) { toast("Row " + (t + 1) + " is full (" + MS.CAPS[t] + "/" + MS.CAPS[t] + " shared by all branches). Clear a node in this row first."); return; }
+    edit(id, function (x) { x.nodes[bi * MS.PER + k] = on ? 0 : 1; });
   }
 
   function renderMapper() {
@@ -309,30 +310,54 @@
     var pathEls = [];
     for (var t = 0; t < 6; t++) {
       (function (t) {
-        var cnt = MS.tierCount(hero.nodes, t), max = MS.TIERS[t];
-        var nodes = h("div", { class: "nodes" });
-        for (var i = 0; i < max; i++) {
+        var cnt = MS.tierCount(hero.nodes, t), max = MS.CAPS[t], cols = MS.COLS[t];
+        var nodes;
+        if (tab === "combined") {
+          nodes = h("div", { class: "nodes sel" });
+          var entries = [], pathPlaced = false;
+          for (var ci = 0; ci < cols; ci++) for (var cb = 0; cb < 3; cb++) if (branchNodeOn(hero, cb, t, ci)) entries.push({ b: cb, i: ci });
+          entries.forEach(function (en) {
+            var picked = hero.path[t] === en.i + 1, nm = MS.posName(t, en.i);
+            var btn = h("button", { type: "button", class: "node on c" + (en.b + 1) + (picked ? " pick" : "") + (readonly ? " ro" : ""),
+              "aria-label": nm + ", " + BN[B[en.b]] + (picked ? ", on active path" : "") + (readonly ? "" : ", tap to set path"),
+              onclick: function () { nodeClick(id, t, en.i); } }, [
+              h("span", { text: "Col " + (en.i + 1) }),
+              h("span", { class: "nbadge b" + (en.b + 1) }, [ICON[B[en.b]]()])
+            ]);
+            if (picked && !pathPlaced) { pathEls.push(btn); pathPlaced = true; }
+            var cell = h("div", { class: "selcell" }, [btn]);
+            if (!readonly) cell.appendChild(h("button", { type: "button", class: "nrm", text: "\u00d7", "aria-label": "Remove " + nm + " from " + BN[B[en.b]], onclick: function () {
+              edit(id, function (x) {
+                x.nodes[en.b * MS.PER + MS.slotOf(t, en.i)] = 0;
+                if (x.path[t] === en.i + 1 && !MS.rowHas(x.nodes, t, en.i)) x.path[t] = 0;
+              });
+            } }));
+            nodes.appendChild(cell);
+          });
+          if (!entries.length) nodes.appendChild(h("span", { class: "rowempty", text: "No nodes" }));
+        } else {
+        nodes = h("div", { class: "nodes cols" + cols });
+        nodes = h("div", { class: "nodes cols" + cols });
+        for (var i = 0; i < cols; i++) {
           (function (i) {
-            var v = hero.nodes[MS.slotOf(t, i)], cls = "node", kids = [], picked = hero.path[t] === i + 1;
-            var name = MS.posName(t, i), desc;
-            if (tab === "combined") {
-              if (v) { cls += " on c" + v; kids.push(h("span", { text: name.replace("Tier " + (t + 1) + " ", "") })); kids.push(h("span", { class: "nbadge b" + v }, [ICON[B[v - 1]]()])); desc = name + ", " + BN[B[v - 1]] + (picked ? ", on active path" : ""); }
-              else { cls += " empty"; desc = name + ", not unlocked"; }
-              if (picked) cls += " pick";
-            } else {
-              var bi = B.indexOf(tab) + 1;
-              if (v === bi) { cls += " on c" + v; kids.push(h("span", { text: name.replace("Tier " + (t + 1) + " ", "") })); kids.push(h("span", { class: "nbadge b" + v }, [ICON[tab]()])); desc = name + ", unlocked in " + BN[tab]; }
-              else if (v) { cls += " on c" + v + " dim"; kids.push(h("span", { text: name.replace("Tier " + (t + 1) + " ", "") })); desc = name + ", used by " + BN[B[v - 1]]; }
-              else { desc = name + ", locked, tap to unlock in " + BN[tab]; kids.push(h("span", { text: name.replace("Tier " + (t + 1) + " ", "") })); }
+            var cls = "node", kids = [], picked = hero.path[t] === i + 1, name = MS.posName(t, i), desc;
+            var lab = "Col " + (i + 1);
+            var on = [0, 1, 2].filter(function (b) { return branchNodeOn(hero, b, t, i); });
+            {
+              var bi = B.indexOf(tab);
+              kids.push(h("span", { text: lab }));
+              if (on.indexOf(bi) >= 0) { cls += " on c" + (bi + 1); kids.push(h("span", { class: "nbadge b" + (bi + 1) }, [ICON[tab]()])); desc = name + ", unlocked in " + BN[tab]; }
+              else if (on.length) { cls += " ghost"; desc = name + ", locked in " + BN[tab] + ", also unlocked in " + BN[B[on[0]]] + ", tap to unlock"; }
+              else { desc = name + ", locked, tap to unlock in " + BN[tab]; }
             }
             if (readonly) cls += " ro";
             var btn = h("button", { type: "button", class: cls, "aria-label": desc, onclick: function () { nodeClick(id, t, i); } }, kids);
-            if (picked && tab === "combined") pathEls.push(btn);
             nodes.appendChild(btn);
           })(i);
         }
+        }
         tree.appendChild(h("div", { class: "tier" }, [
-          h("div", { class: "dia" + (cnt === max ? " full" : ""), "aria-label": "Tier " + (t + 1) + ", " + cnt + " of " + max }, [h("b", { text: "Lv " + (t + 1) }), h("i", { text: cnt + "/" + max })]),
+          h("div", { class: "dia" + (cnt === max ? " full" : ""), "aria-label": "Row " + (t + 1) + ", " + cnt + " of " + max + " shared points" }, [h("b", { text: "Row " + (t + 1) }), h("i", { text: cnt + "/" + max })]),
           nodes
         ]));
       })(t);
@@ -356,29 +381,30 @@
         h("span", { class: "bpill " + b }, [ICON[b](), h("span", { text: BN[b] })]),
         h("span", { class: "nm", text: n + (n === 1 ? " node" : " nodes") }),
         h("span", { class: "st", text: locked ? "Locked" : n ? "Active" : "Available" }),
-        readonly || !n ? null : h("button", { type: "button", class: "btn", text: "Clear", "aria-label": "Clear " + BN[b], onclick: function () { edit(id, function (x) { x.nodes = x.nodes.map(function (v) { return v === k + 1 ? 0 : v; }); }); } })
+        readonly || !n ? null : h("button", { type: "button", class: "btn", text: "Clear", "aria-label": "Clear " + BN[b], onclick: function () { edit(id, function (x) { x.nodes = x.nodes.map(function (v, j) { return Math.floor(j / MS.PER) === k ? 0 : v; }); }); } })
       ]));
     });
+    ab.appendChild(h("p", { class: "note", text: "Total " + MS.total(hero.nodes) + "/" + MS.TOTAL + " points. Max 2 branches." }));
     side.appendChild(ab);
 
     var ps = h("section", { class: "panel" }, [h("h3", { class: "cin", text: "Active Path & Share" })]);
     var pl = h("ul", { class: "plist" });
     for (var q = 0; q < 6; q++) {
       var pv = hero.path[q];
-      pl.appendChild(h("li", {}, [h("span", { text: "Lv " + (q + 1) }), h("span", { text: pv ? MS.posName(q, pv - 1) + " (" + BN[B[hero.nodes[MS.slotOf(q, pv - 1)] - 1]] + ")" : "Not set" })]));
+      pl.appendChild(h("li", {}, [h("span", { text: "Row " + (q + 1) }), h("span", { text: pv ? MS.posName(q, pv - 1) + " (" + B.filter(function (b, bk) { return branchNodeOn(hero, bk, q, pv - 1); }).map(function (b) { return BN[b]; }).join(" + ") + ")" : "Not set" })]));
     }
     ps.appendChild(pl);
     var btns = h("div", { class: "btns" });
     if (!readonly) {
       btns.appendChild(h("button", { type: "button", class: "btn", text: "Auto Path", onclick: function () {
-        edit(id, function (x) { for (var t2 = 0; t2 < 6; t2++) { x.path[t2] = 0; for (var i2 = 0; i2 < MS.TIERS[t2]; i2++) if (x.nodes[MS.slotOf(t2, i2)] > 0) { x.path[t2] = i2 + 1; break; } } });
+        edit(id, function (x) { for (var t2 = 0; t2 < 6; t2++) { x.path[t2] = 0; for (var i2 = 0; i2 < MS.COLS[t2]; i2++) if (MS.rowHas(x.nodes, t2, i2)) { x.path[t2] = i2 + 1; break; } } });
       } }));
       btns.appendChild(h("button", { type: "button", class: "btn", text: "Clear Path", onclick: function () { edit(id, function (x) { x.path = [0, 0, 0, 0, 0, 0]; }); } }));
     }
     btns.appendChild(h("button", { type: "button", class: "btn gold", text: "Share Build with Guild", onclick: function () { shareBuild(id); } }));
     btns.appendChild(h("button", { type: "button", class: "btn", text: "Download PNG Card", onclick: function () { downloadBuildPng(id); } }));
     ps.appendChild(btns);
-    if (!readonly) ps.appendChild(h("p", { class: "note", text: "Combined Tree: tap an unlocked node to set it on the golden path, one per level. Branch tabs: tap a node to unlock or clear it." }));
+    if (!readonly) ps.appendChild(h("p", { class: "note", text: "Combined Tree: shows only your selected nodes by row. Tap a node to set it on the golden path (one per row), or tap its x to remove it. Branch tabs: tap a node to unlock or clear it. Each branch has its own board, and rows share the 2-3-2-3-2-1 point caps across branches." }));
     side.appendChild(ps);
 
     root.appendChild(h("div", { class: "split" }, [tree, side]));
