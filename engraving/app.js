@@ -60,7 +60,7 @@
   }
   function crestEl(ee) {
     var d = [];
-    for (var k = 0; k < 3; k++) d.push(h("i", { class: k < ee + 1 ? "on" : null }));
+    for (var k = 0; k < 3; k++) d.push(h("i", { class: k < EE.crestLit(ee) ? "on" : null }));
     return h("span", { class: "crest", "aria-hidden": "true" }, d);
   }
   function badgeEl(eng) { return eng > 0 ? h("span", { class: "eb", "aria-hidden": "true", text: "+" + eng }) : null; }

@@ -146,6 +146,8 @@
       try { cv.toBlob(function (b) { b ? res(b) : rej(new Error("no blob")); }, "image/png"); } catch (e) { rej(e); }
     });
   }
+  /* Lit diamonds on the EE crest: None = no crest (0), EE0 = 0, EE1 = 1, EE2 = 2, EE3 = 3. */
+  function crestLit(ee) { return ee === null || ee === undefined ? 0 : Math.max(0, Math.min(3, ee)); }
   /* EE crest: dark trapezoid with 3 diamonds, n of them lit. Centered on cx, top at y, width w. */
   function drawCrest(c, cx, y, w, n) {
     var h = w * 0.42, x = cx - w / 2, inset = w * 0.1;
@@ -193,7 +195,7 @@
       }
       c.drawImage(imgs.frame, x + 2, y + 2, fw, fh);
     }
-    if (hero.ee !== null) drawCrest(c, x + cell / 2, y + 2, cell * 0.36, hero.ee + 1);
+    if (hero.ee !== null) drawCrest(c, x + cell / 2, y + 2, cell * 0.36, crestLit(hero.ee));
     if (hero.eng > 0) {
       var txt = "+" + hero.eng, fs = Math.round(cell * 0.17);
       c.font = "700 " + fs + "px system-ui,sans-serif";
@@ -242,6 +244,7 @@
   }
 
   var api = {
+    crestLit: crestLit, drawCrest: drawCrest,
     IDS: IDS, INDEX: INDEX, ORDER: ORDER, HEROES: HEROES, ENG_TIERS: ENG_TIERS, EE_LEVELS: EE_LEVELS, EE_LABEL: EE_LABEL, FRAME_FIT: FRAME_FIT,
     ENG_STEPS: ENG_STEPS, EE_STEPS: EE_STEPS, TARGETS: TARGETS,
     blankHero: blankHero, sanitizeHero: sanitizeHero, sanitizeState: sanitizeState, isBlank: isBlank, stats: stats,

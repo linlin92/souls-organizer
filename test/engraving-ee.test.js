@@ -105,3 +105,15 @@ test("page wiring: hub link, mastery nav, no em dashes or middle dots", () => {
     assert.ok(!/[—·•]|&mdash;|&middot;/.test(t), f);
   }
 });
+
+test("EE crest lit-diamond count: None = no crest, EE0 = 0, EE1 = 1, EE2 = 2, EE3 = 3", () => {
+  assert.deepEqual([null, 0, 1, 2, 3].map(EE.crestLit), [0, 0, 1, 2, 3]);
+  const lit = (n) => {
+    let count = 0;
+    const g = { addColorStop() {} };
+    const c = new Proxy({}, { get: (t, k) => k === "createLinearGradient" ? () => { count++; return g; } : () => {}, set: () => true });
+    EE.drawCrest(c, 50, 0, 40, n);
+    return count;
+  };
+  assert.deepEqual([null, 0, 1, 2, 3].map((ee) => lit(EE.crestLit(ee))), [0, 0, 1, 2, 3]);
+});
