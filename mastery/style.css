@@ -72,8 +72,7 @@ button,select,input{font:inherit;color:inherit}
 .bchip.overlord{color:#9dc0e6;border-color:rgba(79,127,179,.7)}
 .bchip.ancient{color:#a4d4ab;border-color:rgba(95,154,104,.7)}
 .bpill{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 6px;border-radius:10px;font-size:.66rem;font-weight:700;border:1px solid;white-space:nowrap}
-.bpill svg,.tab svg,.nbadge.second{right:auto;left:-5px}
-.nbadge svg{width:11px;height:11px;flex:none}
+.bpill svg,.tab svg,.nbadge svg{width:11px;height:11px;flex:none}
 .bpill.beast{color:#e9a39b;border-color:var(--beast);background:rgba(180,82,74,.18)}
 .bpill.overlord{color:#9dc0e6;border-color:var(--overlord);background:rgba(79,127,179,.18)}
 .bpill.ancient{color:#a4d4ab;border-color:var(--ancient);background:rgba(95,154,104,.18)}
@@ -146,7 +145,7 @@ button,select,input{font:inherit;color:inherit}
 .node.ghost{opacity:.55;border-style:dashed}
 .node.two{border-image:none;box-shadow:0 0 10px rgba(79,127,179,.35),0 0 10px rgba(95,154,104,.35)}
 .node.pick{outline:3px solid #f3d98f;outline-offset:2px}
-.node.empty{cursor:default}
+.node.node-empty{cursor:default}
 .node.ro{cursor:default}
 .nbadge{position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #14100b;color:#fff}
 .nbadge.b1{background:var(--beast)}.nbadge.b2{background:var(--overlord)}.nbadge.b3{background:var(--ancient)}

@@ -323,7 +323,7 @@
                 kids.push(h("span", { text: lab }));
                 on.forEach(function (b, q) { kids.push(h("span", { class: "nbadge b" + (b + 1) + (q ? " second" : "") }, [ICON[B[b]]()])); });
                 desc = name + ", " + on.map(function (b) { return BN[B[b]]; }).join(" and ") + (picked ? ", on active path" : "");
-              } else { cls += " empty"; kids.push(h("span", { text: lab })); desc = name + ", not unlocked"; }
+              } else { cls += " node-empty"; kids.push(h("span", { text: lab })); desc = name + ", not unlocked"; }
               if (picked) cls += " pick";
             } else {
               var bi = B.indexOf(tab);
