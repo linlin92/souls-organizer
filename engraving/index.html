@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heroes Engraving &amp; EE - SOULS ORGANIZER</title>
+<link rel="icon" type="image/png" href="../logo.png">
+<link rel="stylesheet" href="style.css?v=1">
+</head><body>
+<main class="wrap">
+  <div class="top">
+    <a class="brand" href="../"><img src="../logo.png" alt="" width="40" height="40"><span>SOULS ORGANIZER</span></a>
+    <nav class="nav" aria-label="Apps">
+      <a href="../tierlist/">Tier List</a>
+      <a href="../mastery/">Hero Mastery</a>
+      <a href="../artifact/">Artifact Advisor</a>
+      <a href="./" aria-current="page">Engraving &amp; EE</a>
+      <a href="../">All apps</a>
+    </nav>
+  </div>
+  <div id="banner" class="banner" hidden></div>
+
+  <section id="rosterView">
+    <div class="titlebar">
+      <h1 class="cin">HEROES ENGRAVING &amp; EE</h1>
+      <div class="actions">
+        <button type="button" class="btn" id="shareRoster">Share Roster</button>
+        <button type="button" class="btn" id="exportBtn">Export Backup</button>
+        <button type="button" class="btn" id="importBtn">Import Backup</button>
+      </div>
+    </div>
+    <p class="lead">Track each hero's Engraving tier and Exclusive Equipment, and plan the materials you still need. Saved in this browser.</p>
+
+    <div class="stats" id="stats" aria-live="polite"></div>
+
+    <div class="filters">
+      <div class="pills" id="statusPills" role="group" aria-label="Status filter"></div>
+      <div class="pills" id="racePills" role="group" aria-label="Race filter"></div>
+      <input class="search" id="search" type="search" placeholder="Search heroes" aria-label="Search heroes" autocomplete="off">
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <footer class="foot">
+    <p>Made for the community. 🫶</p>
+    <p>Disclaimer: This is an unofficial fan-made tool, not affiliated with, endorsed by, or connected to SOULS or Habby. Information shown is for personal reference only. Use at your own risk.</p>
+  </footer>
+</main>
+<aside id="editor" class="editor" hidden></aside>
+<input type="file" id="jsonFile" accept="application/json,.json" hidden>
+<script src="../mastery/roster.js?v=1"></script>
+<script src="share.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body></html>
