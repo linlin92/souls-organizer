@@ -72,7 +72,12 @@ button,select,input{font:inherit;color:inherit}
 /* engraving frame with race icon inside the hex */
 .fr{position:absolute;left:2px;top:2px;width:40%;z-index:2;display:block;pointer-events:none}
 .fr img.f{position:relative;z-index:2;width:100%;height:auto;display:block}
-.fr img.r{position:absolute;z-index:1;left:48%;top:38%;width:68%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);object-fit:cover;background:#191b22;clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%)}
+.fr img.r{position:absolute;z-index:1;left:48%;top:38%;width:68%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);object-fit:cover}
+.fr .rc{position:absolute;inset:0;z-index:1;background:#191b22;clip-path:var(--cav);pointer-events:none}
+.fr{--cav:polygon(47.3% 9.7%,74.7% 23.5%,74.7% 49.0%,45.2% 61.7%,17.1% 49.0%,17.1% 23.5%)}
+.fr[data-e="20"]{--cav:polygon(45.9% 12.1%,74.7% 23.8%,74.7% 47.1%,46.6% 57.3%,17.1% 47.1%,17.1% 23.8%)}
+.fr[data-e="30"]{--cav:polygon(41.9% 12.1%,68.1% 23.8%,68.1% 47.1%,42.5% 57.3%,15.6% 47.1%,15.6% 23.8%)}
+.fr[data-e="40"]{--cav:polygon(41.6% 15.3%,65.7% 25.5%,65.7% 46.8%,42.1% 56.0%,18.5% 46.8%,18.5% 25.5%)}
 .fr[data-e="0"] img.r{left:48%;top:38%;width:68%}
 .fr[data-e="10"] img.r{left:45%;top:36%;width:66%}
 .fr[data-e="20"] img.r{left:46%;top:37%;width:66%}

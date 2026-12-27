@@ -55,7 +55,7 @@
   function frameEl(eng, race) {
     return h("span", { class: "fr", "data-e": String(eng), "aria-hidden": "true" }, [
       h("img", { class: "f", src: "icons/eng-" + eng + ".png", alt: "" }),
-      h("img", { class: "r", src: "../icons/race/" + race + ".png", alt: "" })
+      h("span", { class: "rc" }, [h("img", { class: "r", src: "../icons/race/" + race + ".png", alt: "" })])
     ]);
   }
   function crestEl(ee) {

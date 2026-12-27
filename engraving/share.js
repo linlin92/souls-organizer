@@ -14,7 +14,13 @@
   var ENG_TIERS = [0, 10, 20, 30, 40];
   var EE_LEVELS = [null, 0, 1, 2, 3];
   /* Race icon fit inside each frame hex cavity: center x, center y, width, as fractions of the frame image. Mirrored in style.css. */
-  var FRAME_FIT = { 0: [0.48, 0.38, 0.68], 10: [0.45, 0.36, 0.66], 20: [0.46, 0.37, 0.66], 30: [0.42, 0.37, 0.60], 40: [0.42, 0.365, 0.58] };
+  var FRAME_FIT = {
+    0: [0.48, 0.38, 0.68, [[.473,.097],[.747,.235],[.747,.49],[.452,.617],[.171,.49],[.171,.235]]],
+    10: [0.45, 0.36, 0.66, [[.473,.097],[.747,.235],[.747,.49],[.452,.617],[.171,.49],[.171,.235]]],
+    20: [0.46, 0.37, 0.66, [[.459,.121],[.747,.238],[.747,.471],[.466,.573],[.171,.471],[.171,.238]]],
+    30: [0.42, 0.37, 0.60, [[.419,.121],[.681,.238],[.681,.471],[.425,.573],[.156,.471],[.156,.238]]],
+    40: [0.42, 0.365, 0.58, [[.416,.153],[.657,.255],[.657,.468],[.421,.56],[.185,.468],[.185,.255]]]
+  };
   var EE_LABEL = ["None", "EE0", "EE1", "EE2", "EE3"];
   /* Costs per step. */
   var ENG_STEPS = [
@@ -177,10 +183,11 @@
       var fh = fw * imgs.frame.height / imgs.frame.width;
       if (imgs.race) {
         var ft = FRAME_FIT[hero.eng] || FRAME_FIT[0], rs = fw * ft[2], rx = x + 2 + fw * ft[0] - rs / 2, ry = y + 2 + fh * ft[1] - rs / 2;
+        var fx = x + 2, fy = y + 2, pg = ft[3];
         c.save(); c.beginPath();
-        c.moveTo(rx + rs * 0.5, ry); c.lineTo(rx + rs, ry + rs * 0.25); c.lineTo(rx + rs, ry + rs * 0.75);
-        c.lineTo(rx + rs * 0.5, ry + rs); c.lineTo(rx, ry + rs * 0.75); c.lineTo(rx, ry + rs * 0.25); c.closePath(); c.clip();
-        c.fillStyle = "#191b22"; c.fillRect(rx, ry, rs, rs);
+        for (var pi = 0; pi < pg.length; pi++) { if (pi) c.lineTo(fx + fw * pg[pi][0], fy + fh * pg[pi][1]); else c.moveTo(fx + fw * pg[pi][0], fy + fh * pg[pi][1]); }
+        c.closePath(); c.clip();
+        c.fillStyle = "#191b22"; c.fillRect(fx, fy, fw, fh);
         c.drawImage(imgs.race, rx, ry, rs, rs);
         c.restore();
       }
