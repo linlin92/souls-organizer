@@ -13,12 +13,6 @@ body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Ro
 a{color:inherit}
 :focus-visible{outline:3px solid #f3d98f;outline-offset:3px}
 .wrap{max-width:1080px;margin:0 auto;padding:1.6rem 1.1rem 3.2rem}
-.top{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-.brand{display:flex;align-items:center;gap:.7rem;text-decoration:none}
-.brand img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(227,185,91,.45))}
-.brand span{font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.04em;font-size:.95rem}
-.back{color:var(--mut);text-decoration:none;font-size:.92rem}
-.back:hover{color:var(--gold)}
 h1{margin:1.15rem 0 0;font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,serif;font-size:1.85rem;letter-spacing:.04em;font-weight:700}
 .lead{margin:.4rem 0 0;color:var(--mut);max-width:40rem}
 .races{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.25rem 0 .9rem}
@@ -75,12 +69,10 @@ h1{margin:1.15rem 0 0;font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,
   .notes .wide{grid-column:auto}
   h1{font-size:1.5rem}
 }
-</style></head><body>
+</style><link rel="stylesheet" href="../shared/nav.css"></head><body>
+<script src="../shared/nav.js" data-page="tierlist" data-root="../"></script>
+
 <main class="wrap">
-  <div class="top">
-    <a class="brand" href="../"><img src="../logo.png" alt="" width="40" height="40"><span>SOULS ORGANIZER</span></a>
-    <a class="back" href="../">All apps</a>
-  </div>
   <h1>Race tier list</h1>
   <p class="lead">Who is worth building, one race at a time. Portraits and names come from the hero list. Rank, column, and the engraving diamond follow the race boards, with your corrections on top.</p>
   <div class="races" role="tablist" id="races"></div>

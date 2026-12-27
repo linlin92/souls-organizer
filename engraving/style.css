@@ -12,13 +12,6 @@ button,select,input{font:inherit;color:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:1.2rem 1.1rem 2.4rem}
 .cin{font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.04em;font-weight:700}
 
-/* top bar */
-.top{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-.brand{display:flex;align-items:center;gap:.7rem;text-decoration:none}
-.brand img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(227,185,91,.45))}
-.brand span{font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.04em;font-size:.95rem}
-.back{color:var(--mut);text-decoration:none;font-size:.92rem;min-height:44px;display:inline-flex;align-items:center}
-.back:hover{color:var(--gold)}
 .titlebar{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:1rem}
 .titlebar h1{margin:0;font-size:1.5rem;color:var(--ink);flex:1;min-width:9rem}
 .actions{display:flex;gap:.5rem;flex-wrap:wrap}
@@ -48,10 +41,6 @@ button,select,input{font:inherit;color:inherit}
 .search::placeholder{color:var(--mut)}
 
 /* nav */
-.nav{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap;justify-content:flex-end}
-.nav a{color:var(--mut);font-size:.9rem;min-height:44px;display:inline-flex;align-items:center;padding:0 .55rem;border-radius:999px}
-.nav a:hover{color:var(--gold)}
-.nav a[aria-current="page"]{color:var(--gold);border:1px solid var(--gold2)}
 
 /* hero grid */
 .grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.35rem .7rem}
@@ -173,8 +162,6 @@ table.ct tr.tot td{font-weight:700;color:var(--gold)}
   .pills::-webkit-scrollbar{display:none}
   .pills button{flex:none}
   .titlebar h1{flex-basis:100%}
-  .top{flex-wrap:wrap}
-  .nav{justify-content:flex-start}
   .editor{top:auto;width:100%;max-height:88vh;border-left:0;border-top:1px solid var(--gold2);border-radius:18px 18px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.6)}
   .modal{align-items:flex-end;padding:0}
   .modal .box{width:100% !important;border-radius:18px 18px 0 0;padding-bottom:1.6rem}

@@ -97,9 +97,9 @@ test("stats count engraving, max, EE, EE3 and goals", () => {
   assert.deepEqual(s, { engraved: 2, max: 1, ee: 3, ee3: 1, goals: 2 });
 });
 
-test("page wiring: hub link, mastery nav, no em dashes or middle dots", () => {
+test("page wiring: hub link, shared nav, no em dashes or middle dots", () => {
   assert.ok(fs.readFileSync(path.join(root, "hub/index.html"), "utf8").includes('href="engraving/"'));
-  assert.ok(fs.readFileSync(path.join(root, "mastery/index.html"), "utf8").includes('href="../engraving/"'));
+  assert.ok(require("../shared/nav.js").render("mastery", "../").includes('href="../engraving/"'));
   for (const f of ["index.html", "app.js", "share.js", "style.css"]) {
     const t = fs.readFileSync(path.join(root, "engraving", f), "utf8");
     assert.ok(!/[—·•]|&mdash;|&middot;/.test(t), f);

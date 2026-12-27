@@ -36,7 +36,7 @@ h1{margin:0;font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,serif;font
 
 /* ---------- daily intro: the soul gate (once a day, the first visit) ---------- */
 #intro{display:none}
-html.intro #intro{display:block;position:fixed;inset:0;z-index:50;overflow:hidden;background:#0a0807;color:#f0e6d2;--S:min(560px,92vmin);--R:calc(var(--S)*.468)}
+html.intro #intro{display:block;position:fixed;inset:0;z-index:200;overflow:hidden;background:#0a0807;color:#f0e6d2;--S:min(560px,92vmin);--R:calc(var(--S)*.468)}
 html.intro body{overflow:hidden}
 #intro .stone{position:absolute;inset:0;width:100%;height:100%}
 #intro .vig{position:absolute;inset:0;background:radial-gradient(ellipse 42% 48% at 50% 46%,rgba(227,185,91,.16) 0%,rgba(90,14,8,.12) 45%,transparent 70%),radial-gradient(ellipse at 50% 46%,transparent 45%,rgba(0,0,0,.85) 100%)}
@@ -69,7 +69,9 @@ html.intro body{overflow:hidden}
 @keyframes iIgnite{to{color:#9fd8e0;filter:drop-shadow(0 0 5px rgba(90,200,220,.55))}}
 @keyframes iFade{to{opacity:0}}@keyframes iShow{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#intro *,#intro{animation:none !important;transition:none !important}#intro .mote{display:none}#intro.leaving{opacity:0;transition:opacity .4s !important}}
-</style></head><body>
+</style>
+<link rel="stylesheet" href="shared/nav.css"></head><body>
+<script src="shared/nav.js" data-page="hub" data-root=""></script>
 <div id="intro" role="dialog" aria-modal="true" aria-labelledby="introName">
   <svg class="stone" aria-hidden="true" preserveAspectRatio="none"><defs><filter id="introStone" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="5" seed="3"/><feColorMatrix type="matrix" values="0.16 0 0 0 0.015  0.14 0 0 0 0.012  0.13 0 0 0 0.012  0 0 0 0 1"/></filter></defs><rect width="100%" height="100%" filter="url(#introStone)"/></svg>
   <div class="vig" aria-hidden="true"></div>

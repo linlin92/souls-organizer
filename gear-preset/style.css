@@ -11,12 +11,6 @@ a{color:inherit;text-decoration:none}
 h1,h2,h3,p{margin:0}
 img,svg{max-width:100%}
 
-.top{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-.brand{display:flex;align-items:center;gap:.7rem;text-decoration:none}
-.brand img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(227,185,91,.45))}
-.brand span{font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.04em;font-size:.95rem}
-.back{color:var(--mut);font-size:.92rem;min-height:44px;display:inline-flex;align-items:center}
-.back:hover{color:var(--gold)}
 
 .btn{min-height:48px;padding:0 1.2rem;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:.5rem;text-align:center}
 .btn:hover{border-color:var(--gold);color:var(--gold)}
