@@ -72,7 +72,12 @@ button,select,input{font:inherit;color:inherit}
 /* engraving frame with race icon inside the hex */
 .fr{position:absolute;left:2px;top:2px;width:40%;z-index:2;display:block;pointer-events:none}
 .fr img.f{width:100%;height:auto;display:block}
-.fr img.r{position:absolute;left:50%;top:50%;width:50%;height:auto;transform:translate(-50%,-50%);object-fit:contain}
+.fr img.r{position:absolute;left:48.5%;top:38%;width:44%;height:auto;transform:translate(-50%,-50%);object-fit:contain}
+.fr[data-e="0"] img.r{left:48.5%;top:38%;width:44%}
+.fr[data-e="10"] img.r{left:45%;top:36%;width:44%}
+.fr[data-e="20"] img.r{left:52.5%;top:40%;width:44%}
+.fr[data-e="30"] img.r{left:51.5%;top:41%;width:42%}
+.fr[data-e="40"] img.r{left:48.5%;top:38.5%;width:40%}
 .eb{position:absolute;left:3px;bottom:3px;z-index:2;height:16px;padding:0 5px;border-radius:8px;background:rgba(12,10,8,.88);border:1px solid var(--gold2);color:#f3d98f;font-size:.66rem;font-weight:700;line-height:14px}
 
 /* EE transcendence crest */

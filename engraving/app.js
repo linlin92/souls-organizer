@@ -53,7 +53,7 @@
 
   /* ---------- portrait pieces ---------- */
   function frameEl(eng, race) {
-    return h("span", { class: "fr", "aria-hidden": "true" }, [
+    return h("span", { class: "fr", "data-e": String(eng), "aria-hidden": "true" }, [
       h("img", { class: "f", src: "icons/eng-" + eng + ".png", alt: "" }),
       h("img", { class: "r", src: "../icons/race/" + race + ".png", alt: "" })
     ]);
@@ -132,7 +132,7 @@
   }
   function goalRow(id, k, total, list) {
     var hero = getHero(id);
-    var sub = "Engraving +" + hero.eng + ", EE " + (hero.ee === null ? "None" : EE.EE_LABEL[hero.ee + 1]);
+    var sub = "Engraving +" + hero.eng + ", " + (hero.ee === null ? "No EE" : EE.EE_LABEL[hero.ee + 1]);
     return h("div", { class: "grow" }, [
       h("span", { class: "rank", text: "#" + (k + 1) }),
       h("button", { type: "button", class: "gpick", "aria-label": heroDesc(id, hero) + ", open", onclick: function () { openEditor(id); } }, [
@@ -199,7 +199,7 @@
 
   /* ---------- editor and calculator ---------- */
   function onHero(id) {
-    if (ro()) { toast(heroName(id) + ": engraving +" + getHero(id).eng + ", EE " + (getHero(id).ee === null ? "None" : EE.EE_LABEL[getHero(id).ee + 1]) + ". Shared rosters are read-only."); return; }
+    if (ro()) { toast(heroName(id) + ": engraving +" + getHero(id).eng + ", " + (getHero(id).ee === null ? "No EE" : EE.EE_LABEL[getHero(id).ee + 1]) + ". Shared rosters are read-only."); return; }
     openEditor(id);
   }
   function openEditor(id) { view.editId = id; renderEditor(); var f = $("editor").querySelector("button"); if (f) f.focus(); }

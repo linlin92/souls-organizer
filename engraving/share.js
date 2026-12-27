@@ -13,6 +13,8 @@
 
   var ENG_TIERS = [0, 10, 20, 30, 40];
   var EE_LEVELS = [null, 0, 1, 2, 3];
+  /* Race icon fit inside each frame hex cavity: center x, center y, width, as fractions of the frame image. Mirrored in style.css. */
+  var FRAME_FIT = { 0: [0.485, 0.38, 0.44], 10: [0.45, 0.36, 0.44], 20: [0.525, 0.40, 0.44], 30: [0.515, 0.41, 0.42], 40: [0.485, 0.385, 0.40] };
   var EE_LABEL = ["None", "EE0", "EE1", "EE2", "EE3"];
   /* Costs per step. */
   var ENG_STEPS = [
@@ -174,7 +176,7 @@
     if (imgs.frame) {
       var fh = fw * imgs.frame.height / imgs.frame.width;
       c.drawImage(imgs.frame, x + 2, y + 2, fw, fh);
-      if (imgs.race) { var rs = fw * 0.5; c.drawImage(imgs.race, x + 2 + (fw - rs) / 2, y + 2 + (fh - rs) / 2, rs, rs); }
+      if (imgs.race) { var ft = FRAME_FIT[hero.eng] || FRAME_FIT[0], rs = fw * ft[2]; c.drawImage(imgs.race, x + 2 + fw * ft[0] - rs / 2, y + 2 + fh * ft[1] - rs / 2, rs, rs); }
     }
     if (hero.ee !== null) drawCrest(c, x + cell / 2, y + 2, cell * 0.36, hero.ee + 1);
     if (hero.eng > 0) {
@@ -225,7 +227,7 @@
   }
 
   var api = {
-    IDS: IDS, INDEX: INDEX, ORDER: ORDER, HEROES: HEROES, ENG_TIERS: ENG_TIERS, EE_LEVELS: EE_LEVELS, EE_LABEL: EE_LABEL,
+    IDS: IDS, INDEX: INDEX, ORDER: ORDER, HEROES: HEROES, ENG_TIERS: ENG_TIERS, EE_LEVELS: EE_LEVELS, EE_LABEL: EE_LABEL, FRAME_FIT: FRAME_FIT,
     ENG_STEPS: ENG_STEPS, EE_STEPS: EE_STEPS, TARGETS: TARGETS,
     blankHero: blankHero, sanitizeHero: sanitizeHero, sanitizeState: sanitizeState, isBlank: isBlank, stats: stats,
     remaining: remaining, targetById: targetById, totalEngraving: totalEngraving, totalEE: totalEE,
