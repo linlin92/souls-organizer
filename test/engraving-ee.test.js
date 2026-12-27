@@ -117,3 +117,32 @@ test("EE crest lit-diamond count: None = no crest, EE0 = 0, EE1 = 1, EE2 = 2, EE
   };
   assert.deepEqual([null, 0, 1, 2, 3].map((ee) => lit(EE.crestLit(ee))), [0, 0, 1, 2, 3]);
 });
+
+test("parseMasteryMap reads souls-mastery-v1 and survives bad input", () => {
+  const [a, b, c, d] = EE.IDS;
+  const raw = JSON.stringify({ heroes: { [a]: { lv: 6 }, [b]: { lv: 3 }, [c]: { lv: 0 }, [d]: { lv: 99 }, nope: { lv: 4 } } });
+  assert.deepEqual(EE.parseMasteryMap(raw), { [a]: 6, [b]: 3, [d]: 6 });
+  assert.deepEqual(EE.parseMasteryMap({ heroes: { [a]: { lv: 2.9 }, [b]: { lv: "4" }, [c]: { lv: -1 }, [d]: null } }), { [a]: 2 });
+  for (const bad of [null, undefined, "", "{", "[]", "123", '{"heroes":5}', '{"heroes":null}', {}]) assert.deepEqual(EE.parseMasteryMap(bad), {}, String(bad));
+});
+
+test("#e1 links: plain links carry no mastery, optional suffix round-trips", () => {
+  const heroes = { [EE.IDS[0]]: hero(40, 3), [EE.IDS[5]]: hero(10, null, true) };
+  const plain = EE.encodeCompact(heroes);
+  assert.ok(!plain.includes("."));
+  assert.equal(EE.encodeCompact(heroes, {}), plain);
+  assert.deepEqual(EE.decodeShare("#" + plain).mastery, {});
+  assert.deepEqual(EE.decodeShare("#" + plain).heroes, EE.decodeShare("#" + EE.encodeCompact(heroes, { [EE.IDS[1]]: 2 })).heroes);
+
+  const mastery = { [EE.IDS[0]]: 6, [EE.IDS[1]]: 3, [EE.IDS[77]]: 1 };
+  const link = EE.encodeCompact(heroes, mastery);
+  assert.ok(link.startsWith(plain + "."));
+  const d = EE.decodeShare("#" + link);
+  assert.deepEqual(d.heroes, EE.decodeShare("#" + plain).heroes);
+  assert.deepEqual(d.mastery, mastery);
+  assert.deepEqual(EE.decodeShare("#e1.3").mastery, { [EE.IDS[0]]: 3 });
+});
+
+test("#e1 links: malformed mastery suffix is rejected", () => {
+  for (const bad of ["#e1A.7", "#e1A.x", "#e1A." + "1".repeat(79), "#e1A.1.2"]) assert.equal(EE.decodeShare(bad), null, bad);
+});
