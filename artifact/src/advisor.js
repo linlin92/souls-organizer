@@ -107,7 +107,11 @@
     const blockers = []; // things missing
     const equippedFlames = state.equippedEssenceFlames || 0; // equipped copies: shown in the advice only, never counted as spare
     const flames = state.spareEssenceFlames || 0; // spare (not equipped) Essence of Burning Flame copies, diamond-counted
-    const mythicOwned = (id) => ownedCount((state.mythics || {})[id]);
+    // An owned Primal counts as one more copy of the Mythic it is made from (Primal Fang counts toward Demonic Beast Fang). The inventory (state.mythics / state.primals) stays separate.
+    const baseOf = {};
+    for (const a of data.artifacts) if (a.rarity === "Primal" && a.ingredients && a.ingredients[0] && byId[a.ingredients[0].id] && byId[a.ingredients[0].id].rarity === "Mythic") baseOf[a.id] = a.ingredients[0].id;
+    const primalCopies = (id) => Object.keys(baseOf).reduce((s, pid) => s + (baseOf[pid] === id ? ownedCount((state.primals || {})[pid]) : 0), 0);
+    const mythicOwned = (id) => ownedCount((state.mythics || {})[id]) + primalCopies(id);
     // Extra copies (2nd, 3rd) are only for the artifacts in rules.extraCopiesOk (Lamp, Death, Fang). For every other artifact they wait until
     // no useful first copy is left: no unowned, not-yet-planned artifact in any open tier (or the optional pool). Never / caution artifacts are in no tier.
     const extraOk = new Set(data.rules.extraCopiesOk || []);
