@@ -19,6 +19,11 @@ button,select,input{font:inherit;color:inherit}
 .brand span{font-family:"Cinzel","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.04em;font-size:.95rem}
 .back{color:var(--mut);text-decoration:none;font-size:.92rem;min-height:44px;display:inline-flex;align-items:center}
 .back:hover{color:var(--gold)}
+.nav{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap;justify-content:flex-end}
+.nav a{color:var(--mut);font-size:.9rem;min-height:44px;display:inline-flex;align-items:center;padding:0 .55rem;border-radius:999px}
+.nav a:hover{color:var(--gold)}
+.nav a[aria-current="page"]{color:var(--gold);border:1px solid var(--gold2)}
+@media (max-width:640px){.top{flex-wrap:wrap}.nav{justify-content:flex-start}}
 .titlebar{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:1rem}
 .titlebar h1{margin:0;font-size:1.5rem;color:var(--ink);flex:1;min-width:9rem}
 .actions{display:flex;gap:.5rem;flex-wrap:wrap}
