@@ -35,6 +35,16 @@
   } catch (e) { state.heroes = {}; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ heroes: state.heroes })); } catch (e) { /* storage blocked */ } }
 
+  /* Hero Mastery overlay: toggle remembered in localStorage, data read from the Hero Mastery app's saved roster. */
+  var MKEY = "souls-mastery-v1", TKEY = KEY + "_showmastery";
+  var showMastery = false;
+  try { showMastery = localStorage.getItem(TKEY) === "1"; } catch (e) { showMastery = false; }
+  function readMastery() { try { return EE.parseMasteryMap(localStorage.getItem(MKEY)); } catch (e) { return {}; } }
+  /* Shared links carry their own mastery data. Otherwise the user's saved data, only while the toggle is on. */
+  function activeMastery() { return ro() ? (view.shared.mastery || {}) : showMastery ? readMastery() : {}; }
+  var mmap = {};
+  function masteryLv(id) { return mmap[id] || 0; }
+
   var view = { status: "all", race: "all", q: "", shared: null, editId: null, target: "e40ee" };
   function ro() { return !!view.shared; }
   function src() { return view.shared ? view.shared.heroes : state.heroes; }
@@ -65,13 +75,16 @@
   }
   function badgeEl(eng) { return eng > 0 ? h("span", { class: "eb", "aria-hidden": "true", text: "+" + eng }) : null; }
   function heroDesc(id, hero) {
-    return heroName(id) + ", engraving +" + hero.eng + ", EE " + (hero.ee === null ? "none" : "level " + hero.ee) + (hero.goal ? ", in goals" : "");
+    var lv = masteryLv(id);
+    return heroName(id) + ", engraving +" + hero.eng + ", EE " + (hero.ee === null ? "none" : "level " + hero.ee) + (lv ? ", mastery " + lv + " of 6" : "") + (hero.goal ? ", in goals" : "");
   }
+  function masteryBadgeEl(lv) { return lv >= 1 && lv <= 5 ? h("span", { class: "mb", "aria-hidden": "true", text: lv + "/6" }) : null; }
   function fillPortrait(box, id, hero, goalMark) {
     box.appendChild(h("img", { class: "hp", src: iconUrl(id), alt: "", loading: "lazy", width: "76", height: "76" }));
     box.appendChild(frameEl(hero.eng, heroRace(id)));
     if (hero.ee !== null) box.appendChild(crestEl(hero.ee));
     var b = badgeEl(hero.eng); if (b) box.appendChild(b);
+    var mb = masteryBadgeEl(masteryLv(id)); if (mb) box.appendChild(mb);
     if (goalMark && hero.goal) box.appendChild(h("span", { class: "goalmark", "aria-hidden": "true", text: "★" }));
   }
 
@@ -111,7 +124,16 @@
         "aria-label": all ? "All races" : r[1], title: all ? "All races" : r[1], onclick: function () { view.race = r[0]; render(); }
       }, all ? [] : [h("img", { src: "../icons/race/" + r[0] + ".png", alt: "", width: "24", height: "24" })]));
     });
+    var tp = $("toolPills");
+    tp.appendChild(h("button", { type: "button", class: "toggle", id: "masteryToggle", "aria-pressed": "false", text: "Show Mastery", onclick: toggleMastery }));
     $("search").addEventListener("input", function (e) { view.q = e.target.value.trim().toLowerCase(); renderGrid(); });
+  }
+  function toggleMastery() {
+    if (ro()) return;
+    showMastery = !showMastery;
+    try { localStorage.setItem(TKEY, showMastery ? "1" : "0"); } catch (e) { /* storage blocked */ }
+    if (showMastery && !Object.keys(readMastery()).length) toast("No Hero Mastery data saved in this browser yet.");
+    render();
   }
   function passes(hero, status) {
     switch (status) {
@@ -125,7 +147,7 @@
   }
   function heroCard(i) {
     var hh = EE.HEROES[i], id = hh[0], hero = getHero(id);
-    var cls = "hc" + (hero.eng === 40 ? " max" : "") + (hero.eng === 0 && hero.ee === null ? " idle" : "");
+    var cls = "hc" + (masteryLv(id) === 6 ? " mm" : "") + (hero.eng === 0 && hero.ee === null ? " idle" : "");
     var pt = h("span", { class: "pt" });
     fillPortrait(pt, id, hero, true);
     return h("button", { type: "button", class: cls, "aria-label": heroDesc(id, hero), onclick: function () { onHero(id); } }, [pt, h("span", { class: "nm", text: hh[1] })]);
@@ -193,6 +215,7 @@
       if (v === "goal") b.hidden = false;
       b.setAttribute("aria-pressed", String(v === view.status));
     });
+    var mt = $("masteryToggle"); mt.hidden = ro(); mt.setAttribute("aria-pressed", String(showMastery));
     Array.prototype.forEach.call($("racePills").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === view.race)); });
     renderGrid();
   }
@@ -232,7 +255,7 @@
     el.hidden = !id;
     if (!id) return;
     var hero = getHero(id);
-    var pv = h("span", { class: "pv" + (hero.eng === 40 ? " max" : ""), "aria-hidden": "true" });
+    var pv = h("span", { class: "pv" + (masteryLv(id) === 6 ? " mm" : ""), "aria-hidden": "true" });
     fillPortrait(pv, id, hero, false);
     el.appendChild(h("div", { class: "ehead" }, [
       pv, h("h2", { class: "cin", text: heroName(id) }),
@@ -280,13 +303,13 @@
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
   function shareRoster() {
-    var url = base() + "#" + EE.encodeCompact(src());
+    var url = base() + "#" + EE.encodeCompact(src(), mmap);
     var input = h("input", { class: "urlbox", type: "text", readonly: true, value: url, "aria-label": "Share link", onfocus: function (e) { e.target.select(); } });
     openModal("Share Roster", h("div", {}, [
       h("p", { class: "note", text: "Anyone with this link sees a clean read-only view, with an option to import it to their roster." }), input,
       h("div", { class: "row" }, [
         h("button", { type: "button", class: "btn gold", text: "Copy Link", onclick: function () { copy(url); } }),
-        h("button", { type: "button", class: "btn", text: "Download Discord PNG", onclick: function () { EE.rosterCard(src()).then(function (b) { download(b, "engraving-ee-roster.png"); }, function () { toast("The PNG could not be created in this browser."); }); } }),
+        h("button", { type: "button", class: "btn", text: "Download Discord PNG", onclick: function () { EE.rosterCard(src(), mmap).then(function (b) { download(b, "engraving-ee-roster.png"); }, function () { toast("The PNG could not be created in this browser."); }); } }),
         h("button", { type: "button", class: "btn", text: "Close", onclick: closeModal })
       ])
     ]));
@@ -310,7 +333,7 @@
   }
   function applyHash() {
     var d = EE.decodeShare(location.hash);
-    view.shared = d ? { heroes: d.heroes } : null;
+    view.shared = d ? { heroes: d.heroes, mastery: d.mastery } : null;
     if (d) view.editId = null;
     render();
   }
@@ -332,6 +355,7 @@
   }
 
   function render() {
+    mmap = activeMastery();
     renderBanner();
     $("importBtn").hidden = ro();
     renderRoster();

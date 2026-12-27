@@ -101,20 +101,59 @@
      "e1" + one base64url char per hero in roster order. Char value = (engIndex * 5 + eeCode) + 25 * goal,
      engIndex 0..4, eeCode 0 for None or ee + 1 (so 0..4), giving 0..49. Trailing "A" (zero) chars are trimmed. */
   var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-  function encodeCompact(heroes) {
+  /* ---------- Hero Mastery overlay ----------
+     Map of id -> lv 1..6 (unmapped or 0 means none). Parsed from the Hero Mastery app's saved data. */
+  function parseMasteryMap(raw) {
+    var out = {};
+    try {
+      var d = typeof raw === "string" ? JSON.parse(raw) : raw;
+      var src = d && typeof d === "object" && d.heroes && typeof d.heroes === "object" ? d.heroes : null;
+      if (!src) return out;
+      IDS.forEach(function (id) {
+        if (!Object.prototype.hasOwnProperty.call(src, id)) return;
+        var e = src[id], lv = e && typeof e === "object" ? e.lv : NaN;
+        if (typeof lv !== "number" || !isFinite(lv)) return;
+        lv = Math.floor(lv);
+        if (lv >= 1) out[id] = lv > 6 ? 6 : lv;
+      });
+    } catch (e) { /* missing or corrupt */ }
+    return out;
+  }
+  /* One digit 0..6 per hero in roster order, trailing zeros trimmed. */
+  function encodeMastery(map) {
+    var s = "";
+    IDS.forEach(function (id) { var v = map && map[id]; s += typeof v === "number" && v >= 1 ? Math.min(6, Math.floor(v)) : 0; });
+    return s.replace(/0+$/, "");
+  }
+  /* Returns a map, or null when the text is malformed. */
+  function decodeMastery(txt) {
+    if (txt.length > IDS.length || /[^0-6]/.test(txt)) return null;
+    var out = {};
+    for (var i = 0; i < txt.length; i++) { var v = +txt.charAt(i); if (v) out[IDS[i]] = v; }
+    return out;
+  }
+
+  /* Optional mastery map adds "." + digits, only when at least one hero has mastery. */
+  function encodeCompact(heroes, mastery) {
     var s = "";
     IDS.forEach(function (id) {
       var h = heroes[id] ? sanitizeHero(heroes[id]) : blankHero();
       s += B64.charAt(ENG_TIERS.indexOf(h.eng) * 5 + (h.ee === null ? 0 : h.ee + 1) + (h.goal ? 25 : 0));
     });
-    return "e1" + s.replace(/A+$/, "");
+    var m = mastery ? encodeMastery(mastery) : "";
+    return "e1" + s.replace(/A+$/, "") + (m ? "." + m : "");
   }
-  /* Returns { type: "roster", heroes } or null when invalid. */
+  /* Returns { type: "roster", heroes, mastery } (mastery is {} for plain links) or null when invalid. */
   function decodeShare(hash) {
     try {
       var s = String(hash || "").replace(/^#/, "");
       if (s.indexOf("e1") !== 0) return null;
-      var body = s.slice(2);
+      var body = s.slice(2), mastery = {}, dot = body.indexOf(".");
+      if (dot >= 0) {
+        mastery = decodeMastery(body.slice(dot + 1));
+        if (!mastery) return null;
+        body = body.slice(0, dot);
+      }
       if (body.length > IDS.length) return null;
       var heroes = {};
       for (var i = 0; i < body.length; i++) {
@@ -124,7 +163,7 @@
         var h = { eng: ENG_TIERS[Math.floor(v / 5)], ee: v % 5 === 0 ? null : v % 5 - 1, goal: goal };
         if (!isBlank(h)) heroes[IDS[i]] = h;
       }
-      return { type: "roster", heroes: heroes };
+      return { type: "roster", heroes: heroes, mastery: mastery };
     } catch (e) { return null; }
   }
 
@@ -172,13 +211,13 @@
     ["#e25a5a", "#e6b04a", "#6fc46f", "#4fb3d9", "#8a6be0"].forEach(function (col, k) { gr.addColorStop(k / 4, col); });
     c.save(); c.lineWidth = lw; c.strokeStyle = gr; rr(c, x + lw / 2, y + lw / 2, w - lw, h - lw, r); c.stroke(); c.restore();
   }
-  function drawHero(c, cell, x, y, hero, id, race, imgs) {
+  function drawHero(c, cell, x, y, hero, id, race, imgs, lv) {
     var r = cell * 0.14;
     c.save(); rr(c, x, y, cell, cell, r); c.clip();
     c.fillStyle = "#1c150d"; c.fillRect(x, y, cell, cell);
     if (imgs.portrait) c.drawImage(imgs.portrait, x, y, cell, cell);
     c.restore();
-    if (hero.eng === 40) rainbow(c, x, y, cell, cell, r, Math.max(2, cell * 0.04));
+    if (lv === 6) rainbow(c, x, y, cell, cell, r, Math.max(2, cell * 0.04));
     else { c.save(); c.lineWidth = 2; c.strokeStyle = "#4d3f27"; rr(c, x + 1, y + 1, cell - 2, cell - 2, r); c.stroke(); c.restore(); }
     var fw = cell * 0.4;
     if (imgs.frame) {
@@ -203,9 +242,19 @@
       c.fillStyle = "rgba(12,10,8,.88)"; rr(c, x + 3, y + cell - bh - 3, tw, bh, bh / 2); c.fill();
       c.fillStyle = "#f3d98f"; c.textBaseline = "middle"; c.textAlign = "left"; c.fillText(txt, x + 3 + cell * 0.05, y + cell - bh / 2 - 3);
     }
+    if (lv >= 1 && lv <= 5) {
+      var mt = lv + "/6", mf = Math.round(cell * 0.15);
+      c.font = "700 " + mf + "px system-ui,sans-serif";
+      var mw = c.measureText(mt).width + cell * 0.1, mh = mf * 1.35;
+      c.fillStyle = "rgba(12,10,8,.88)"; rr(c, x + cell - mw - 3, y + cell - mh - 3, mw, mh, mh / 2); c.fill();
+      c.strokeStyle = "#c99a3b"; c.lineWidth = 1; c.stroke();
+      c.fillStyle = "#f3d98f"; c.textBaseline = "middle"; c.textAlign = "center"; c.fillText(mt, x + cell - mw / 2 - 3, y + cell - mh / 2 - 3);
+      c.textAlign = "left";
+    }
   }
   /* Discord roster card: every hero in display order. */
-  function rosterCard(heroes) {
+  function rosterCard(heroes, mastery) {
+    mastery = mastery || {};
     var cols = 10, cell = 96, gap = 12, padX = 28, top = 150, nameH = 22;
     var n = ORDER.length, rows = Math.ceil(n / cols);
     var W = padX * 2 + cols * cell + (cols - 1) * gap, H = top + rows * (cell + nameH + gap) + 56;
@@ -233,7 +282,7 @@
       ORDER.forEach(function (k, i) {
         var h = HEROES[k], hero = heroes[h[0]] || blankHero();
         var x = padX + (i % cols) * (cell + gap), y = top + Math.floor(i / cols) * (cell + nameH + gap);
-        drawHero(c, cell, x, y, hero, h[0], h[2], { portrait: all[i][0], frame: all[i][1], race: all[i][2] });
+        drawHero(c, cell, x, y, hero, h[0], h[2], { portrait: all[i][0], frame: all[i][1], race: all[i][2] }, mastery[h[0]] || 0);
         c.fillStyle = hero.eng || hero.ee !== null ? "#f0e6d2" : "#a89a7c"; c.font = "13px system-ui,sans-serif"; c.textAlign = "center";
         c.fillText(h[1], x + cell / 2, y + cell + 16, cell); c.textAlign = "left";
       });
@@ -249,6 +298,7 @@
     ENG_STEPS: ENG_STEPS, EE_STEPS: EE_STEPS, TARGETS: TARGETS,
     blankHero: blankHero, sanitizeHero: sanitizeHero, sanitizeState: sanitizeState, isBlank: isBlank, stats: stats,
     remaining: remaining, targetById: targetById, totalEngraving: totalEngraving, totalEE: totalEE,
+    parseMasteryMap: parseMasteryMap, encodeMastery: encodeMastery,
     encodeCompact: encodeCompact, decodeShare: decodeShare, rosterCard: rosterCard
   };
   root.EE = api;
