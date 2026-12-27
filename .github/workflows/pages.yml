@@ -35,6 +35,8 @@ jobs:
           cp gear-preset/index.html gear-preset/style.css public/gear-preset/
           cp icons/gear/*.png public/icons/gear/
           cp icons/race/*.png public/icons/race/
+          mkdir -p public/shared
+          cp shared/nav.css shared/nav.js public/shared/
           cp -r gear/src gear/data gear/icons gear/fonts public/gear/
           for f in artifact/icons/*.png artifact/icons-old/*.png artifact/icons/ui/*.png artifact/fonts/*.woff2; do
             base64 -d "$f" > "public/$f"

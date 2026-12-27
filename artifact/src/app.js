@@ -378,6 +378,7 @@
   const bar = $("stepper");
   let locked = 0, lockY = null, lockTimer = 0, tick = 0;
   const stickyH = () => (getComputedStyle(bar).position === "sticky" ? bar.getBoundingClientRect().height : 0);
+  const navH = () => { const n = document.getElementById("snBar"); return n ? n.getBoundingClientRect().height : 0; };
   const setCurrent = (n) => stepLinks.forEach((a, i) => (i === n ? a.setAttribute("aria-current", "step") : a.removeAttribute("aria-current")));
   const spy = () => {
     tick = 0;
@@ -387,7 +388,7 @@
       if (Math.abs(window.scrollY - lockY) < 60) return;
       locked = 0; lockY = null;
     }
-    const top = stickyH(), vh = window.innerHeight;
+    const top = stickyH() + navH(), vh = window.innerHeight;
     let best = 0, bestA = -1;
     secs.forEach((el, i) => {
       const r = el.getBoundingClientRect();
