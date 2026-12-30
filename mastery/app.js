@@ -77,7 +77,7 @@
     save(); render();
   }
 
-  var view = { mode: "roster", id: null, tab: "combined", status: "all", race: "all", q: "", shared: null };
+  var view = { mode: "roster", id: null, tab: "combined", status: [], race: [], q: "", shared: null };
   function ro() { return !!view.shared; }
   function src() { return view.shared ? view.shared.heroes : state.heroes; }
   function getHero(id) { var x = src()[id]; return x ? x : MS.blankHero(); }
@@ -121,17 +121,26 @@
   var RACES = [["all", "All"]].concat(window.ROSTER_RACES);
   function statusOf(lv) { return lv === 6 ? "max" : lv > 0 ? "part" : "none"; }
 
+  var RF = window.ROSTER_FILTER;
+  var STATUS_IDS = STATUS.map(function (s) { return s[0]; }).filter(function (v) { return v !== "all"; });
+  var RACE_IDS = window.ROSTER_RACES.map(function (r) { return r[0]; });
+  function statusTest(id) {
+    return function (v) { return v === "goals" ? inGoals(id) : statusOf(getHero(id).lv) === v; };
+  }
+  /* The ordered goal list shows only when Goals is the sole selected status chip. */
+  function goalMode() { return !ro() && view.status.length === 1 && view.status[0] === "goals"; }
+
   function buildFilters() {
     var sp = $("statusPills"), rp = $("racePills");
     STATUS.forEach(function (s) {
-      sp.appendChild(h("button", { type: "button", "data-v": s[0], text: s[1], onclick: function () { view.status = s[0]; render(); } }));
+      sp.appendChild(h("button", { type: "button", "data-v": s[0], text: s[1], onclick: function () { view.status = RF.toggle(view.status, s[0], STATUS_IDS); render(); } }));
     });
     RACES.forEach(function (r) {
       var all = r[0] === "all";
       rp.appendChild(h("button", {
         type: "button", "data-v": r[0], class: all ? "race-all" : "race-ic", text: all ? r[1] : null,
         "aria-label": all ? "All races" : r[1], title: all ? "All races" : r[1],
-        onclick: function () { view.race = r[0]; render(); }
+        onclick: function () { view.race = RF.toggle(view.race, r[0], RACE_IDS); render(); }
       }, all ? [] : [h("img", { src: "../icons/race/" + r[0] + ".png", alt: "", width: "24", height: "24" })]));
     });
     $("search").addEventListener("input", function (e) { view.q = e.target.value.trim().toLowerCase(); renderGrid(); });
@@ -170,8 +179,8 @@
 
   function renderGrid() {
     var g = clear($("grid")), n = 0;
-    g.classList.toggle("goalmode", view.status === "goals" && !ro());
-    if (view.status === "goals" && !ro()) {
+    g.classList.toggle("goalmode", goalMode());
+    if (goalMode()) {
       if (!state.goals.length) { g.appendChild(h("p", { class: "empty", text: "No goals yet. Open a hero and tap Add to Goals." })); return; }
       var list = h("div", { class: "glist" });
       state.goals.forEach(function (id, k) { list.appendChild(goalRow(id, k, state.goals.length)); });
@@ -180,10 +189,7 @@
     }
     MS.ORDER.forEach(function (i) {
       var hh = MS.HEROES[i];
-      var lv = getHero(hh[0]).lv;
-      if (view.status !== "all" && view.status !== "goals" && statusOf(lv) !== view.status) return;
-      if (view.race !== "all" && hh[2] !== view.race) return;
-      if (view.q && hh[1].toLowerCase().indexOf(view.q) < 0) return;
+      if (!RF.matchHero(view, statusTest(hh[0]), hh[2], hh[1])) return;
       g.appendChild(heroCard(i)); n++;
     });
     if (!n) g.appendChild(h("p", { class: "empty", text: "No heroes match these filters." }));
@@ -195,13 +201,13 @@
     [[st.max, "Maxed (6/6)"], [st.part, "Partial (1-5/6)"], [st.none, "No Mastery (0/6)"], [st.trees, "Trees Mapped"]].forEach(function (x) {
       s.appendChild(h("div", { class: "stat" }, [h("strong", { text: String(x[0]) }), h("span", { text: x[1] })]));
     });
-    if (ro() && view.status === "goals") view.status = "all";
+    if (ro()) view.status = view.status.filter(function (v) { return v !== "goals"; });
     Array.prototype.forEach.call($("statusPills").children, function (b) {
       var v = b.getAttribute("data-v");
       if (v === "goals") { b.hidden = ro(); b.textContent = "Goals " + state.goals.length; }
-      b.setAttribute("aria-pressed", String(v === view.status));
+      b.setAttribute("aria-pressed", String(RF.isActive(view.status, v)));
     });
-    Array.prototype.forEach.call($("racePills").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === view.race)); });
+    Array.prototype.forEach.call($("racePills").children, function (b) { b.setAttribute("aria-pressed", String(RF.isActive(view.race, b.getAttribute("data-v")))); });
     renderGrid();
   }
 

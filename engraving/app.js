@@ -45,7 +45,7 @@
   var mmap = {};
   function masteryLv(id) { return mmap[id] || 0; }
 
-  var view = { status: "all", race: "all", q: "", shared: null, editId: null, target: "e40ee" };
+  var view = { status: [], race: [], q: "", shared: null, editId: null, target: "e40ee" };
   function ro() { return !!view.shared; }
   function src() { return view.shared ? view.shared.heroes : state.heroes; }
   function getHero(id) { return src()[id] || EE.blankHero(); }
@@ -114,14 +114,20 @@
   var STATUS = [["all", "All"], ["engraved", "Engraved"], ["max", "+40"], ["ee", "Has EE"], ["none", "No Engraving"], ["goal", "Goal"]];
   var RACES = [["all", "All"]].concat(window.ROSTER_RACES);
 
+  var RF = window.ROSTER_FILTER;
+  var STATUS_IDS = STATUS.map(function (s) { return s[0]; }).filter(function (v) { return v !== "all"; });
+  var RACE_IDS = window.ROSTER_RACES.map(function (r) { return r[0]; });
+  /* The ordered goal list shows only when Goal is the sole selected status chip. */
+  function goalMode() { return !ro() && view.status.length === 1 && view.status[0] === "goal"; }
+
   function buildFilters() {
     var sp = $("statusPills"), rp = $("racePills");
-    STATUS.forEach(function (s) { sp.appendChild(h("button", { type: "button", "data-v": s[0], text: s[1], onclick: function () { view.status = s[0]; render(); } })); });
+    STATUS.forEach(function (s) { sp.appendChild(h("button", { type: "button", "data-v": s[0], text: s[1], onclick: function () { view.status = RF.toggle(view.status, s[0], STATUS_IDS); render(); } })); });
     RACES.forEach(function (r) {
       var all = r[0] === "all";
       rp.appendChild(h("button", {
         type: "button", "data-v": r[0], class: all ? "race-all" : "race-ic", text: all ? r[1] : null,
-        "aria-label": all ? "All races" : r[1], title: all ? "All races" : r[1], onclick: function () { view.race = r[0]; render(); }
+        "aria-label": all ? "All races" : r[1], title: all ? "All races" : r[1], onclick: function () { view.race = RF.toggle(view.race, r[0], RACE_IDS); render(); }
       }, all ? [] : [h("img", { src: "../icons/race/" + r[0] + ".png", alt: "", width: "24", height: "24" })]));
     });
     var tp = $("toolPills");
@@ -185,8 +191,8 @@
 
   function renderGrid() {
     var g = clear($("grid")), n = 0;
-    g.classList.toggle("goalmode", view.status === "goal" && !ro());
-    if (view.status === "goal" && !ro()) {
+    g.classList.toggle("goalmode", goalMode());
+    if (goalMode()) {
       var gl = goalList();
       if (!gl.length) { g.appendChild(h("p", { class: "empty", text: "No goals yet. Open a hero and turn on Goal List." })); return; }
       var list = h("div", { class: "glist" });
@@ -196,9 +202,7 @@
     }
     EE.ORDER.forEach(function (i) {
       var hh = EE.HEROES[i], hero = getHero(hh[0]);
-      if (!passes(hero, view.status)) return;
-      if (view.race !== "all" && hh[2] !== view.race) return;
-      if (view.q && hh[1].toLowerCase().indexOf(view.q) < 0) return;
+      if (!RF.matchHero(view, function (v) { return passes(hero, v); }, hh[2], hh[1])) return;
       g.appendChild(heroCard(i)); n++;
     });
     if (!n) g.appendChild(h("p", { class: "empty", text: "No heroes match these filters." }));
@@ -209,14 +213,14 @@
     [[st.engraved, "Engraved"], [st.max, "+40 Max"], [st.ee, "EE Unlocked"], [st.ee3, "EE3"], [st.goals, "Goals"]].forEach(function (x) {
       s.appendChild(h("div", { class: "stat" }, [h("strong", { text: String(x[0]) }), h("span", { text: x[1] })]));
     });
-    if (ro() && view.status === "goal") view.status = "all";
+    if (ro()) view.status = view.status.filter(function (v) { return v !== "goal"; });
     Array.prototype.forEach.call($("statusPills").children, function (b) {
       var v = b.getAttribute("data-v");
       if (v === "goal") b.hidden = false;
-      b.setAttribute("aria-pressed", String(v === view.status));
+      b.setAttribute("aria-pressed", String(RF.isActive(view.status, v)));
     });
     var mt = $("masteryToggle"); mt.hidden = ro(); mt.setAttribute("aria-pressed", String(showMastery));
-    Array.prototype.forEach.call($("racePills").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === view.race)); });
+    Array.prototype.forEach.call($("racePills").children, function (b) { b.setAttribute("aria-pressed", String(RF.isActive(view.race, b.getAttribute("data-v")))); });
     renderGrid();
   }
 
