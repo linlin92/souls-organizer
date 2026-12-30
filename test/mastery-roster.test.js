@@ -44,8 +44,8 @@ test("tier list has the same 78 heroes, mastery page is cache-busted", () => {
   assert.equal(ids.length, 78);
   assert.deepEqual([...new Set(ids)].sort(), [...MS.IDS].sort());
   const idx = fs.readFileSync(path.join(root, "mastery/index.html"), "utf8");
-  assert.ok(idx.includes('roster.js?v=1"'));
-  for (const f of ["share.js?v=7", "app.js?v=11", "style.css?v=11"]) assert.ok(idx.includes(f), f);
+  assert.ok(idx.includes('roster.js?v=2"'));
+  for (const f of ["share.js?v=7", "app.js?v=12", "style.css?v=11"]) assert.ok(idx.includes(f), f);
   for (const id of ["tades", "ulgor"]) assert.ok(fs.existsSync(path.join(root, "tierlist/icons", id + ".webp")));
 });
 
